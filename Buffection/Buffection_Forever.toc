@@ -1,0 +1,14 @@
+## Interface: 16001
+## Title: Buffection
+## Author: Stella
+## Version: 0.9.0-alpha
+## Notes: Buff thanks, Buff Back and lifetime ranks. /bfn for Dashboard, /bfn size 80 to resize (60-100%), /bfn stats for the journal, /bfn heart for the optional shortcut.
+## SavedVariables: BuffectionDB
+## IconTexture: Interface\AddOns\Buffection\Media\BuffectionIcon
+Journal.lua
+Track.lua
+Heart.lua
+Pages.lua
+Dashboard.lua
+BuffBack.lua
+Buffection.lua
