@@ -1,12 +1,14 @@
 // Rebuild the UI textures with Node and sharp. TGA stores bottom-up BGRA pixels.
 const sharp=require('sharp'),fs=require('fs')
+const path=require('node:path')
+const mediaDir=path.join(__dirname,'..','Buffection','Media')
 async function texture(name,w,h,body){
  const W=2**Math.ceil(Math.log2(w*1.6)),H=2**Math.ceil(Math.log2(h*1.6))
  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none">'+body+'</svg>'
  const pixels=await sharp(Buffer.from(svg)).ensureAlpha().flip().raw().toBuffer()
  for(let n=0;n<pixels.length;n+=4){const red=pixels[n];pixels[n]=pixels[n+2];pixels[n+2]=red}
  const head=Buffer.alloc(18);head[2]=2;head.writeUInt16LE(W,12);head.writeUInt16LE(H,14);head[16]=32;head[17]=8
- fs.writeFileSync('Buffection/Media/'+name+'.tga',Buffer.concat([head,pixels]))
+ fs.writeFileSync(path.join(mediaDir,name+'.tga'),Buffer.concat([head,pixels]))
 }
 function box(x,y,w,h,r,color,stroke="none"){
  return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+color+'" stroke="'+stroke+'" stroke-width=".8"/>'

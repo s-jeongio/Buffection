@@ -28,7 +28,7 @@ Upgrade with the game closed. Replace only the Buffection folder in Interface/Ad
 
 This build prevents overlapping cast events from counting a single observed application twice. Unreadable starting auras are skipped. A genuine refresh with a later expiration or a new aura ID can still count. Character statistics show dashes when identity is unavailable. Already-earned milestones with missing dates are restored silently from lifetime totals. An unknown date displays as Earned. Missing notification fields use defaults.
 
-See PLAYTEST.md for live tests. From the extracted source directory, run python3 check-release.py with the installation ZIP path as an optional argument to compare its files and run simulated tests. The release still needs in-game validation before publication.
+See [the playtest checklist](development/PLAYTEST.md) for live tests. From the extracted source directory, run `python3 development/check-release.py` with the installation ZIP path as an optional argument to compare its files and run simulated tests. The release still needs in-game validation before publication.
 
 ## Dashboard
 Open /bfn or /buffection outside combat. Choose General for detection, emotes, cooldowns, tooltips, notifications, sharing, the shortcut, About and full reset. Replies opens the response editor. The other four cards open Buff Back, Statistics, Ranks and Achievements. Use < Home to return. The Dashboard and editor remember their positions separately.
@@ -136,7 +136,7 @@ The panel opens at 80% of its original size. Out of combat, use /bfn size 70 for
 - This alpha does not cover every spell or rank. Only verified outgoing buffs count. Client restrictions may prevent emotes. Live thanking was reported working in 0.1.1 on build 71619. Earlier builds were playtested in game. This update uses the same First-Surname address for emotes and whispers. Verify emote targeting and sharing controls in game before release.
 
 ## Development
-Original Lua implementation inspired by BuffyLove. No dependencies. Run texlua test.lua, texlua test-back.lua and texlua test-journal.lua from the repository root. Tests simulate the client. Before publishing, verify fresh install, reload, combat transitions, grouped and ungrouped casters, a passing untargeted caster and live emote delivery. Record the tested build and any limitations.
+Original Lua implementation inspired by BuffyLove. No dependencies. Run `texlua development/test.lua`, `texlua development/test-back.lua` and `texlua development/test-journal.lua` from the repository root. Tests simulate the client. Before publishing, verify fresh install, reload, combat transitions, grouped and ungrouped casters, a passing untargeted caster and live emote delivery. Record the tested build and any limitations.
 
 ## Embers graphics
 Keep the Media folder inside Buffection. The settings panel uses Cormorant Garamond Regular and Bold, plus DM Sans Regular. Each family includes its own OFL notice in Media. No system font installation is required. Hover over the settings to see explanations. Diagnostics shows cooldowns, group filters and unknown casters. Check /bfn status for the last attempt. An unconfirmed emote result stays there without a retry, chat warning or statistics credit. The reply editor footer counts attempts rather than confirmed deliveries.

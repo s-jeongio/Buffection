@@ -2,7 +2,8 @@
 from pathlib import Path
 import re, struct, subprocess, sys, zipfile
 
-root = Path(__file__).resolve().parent
+dev = Path(__file__).resolve().parent
+root = dev.parent
 addon = root / "Buffection"
 toc = (addon / "Buffection_Forever.toc").read_text(encoding="utf-8")
 version = re.search(r"## Version: ([^\s]+)", toc).group(1)
@@ -33,7 +34,7 @@ if len(sys.argv)>1:
     print("Installation ZIP matches source")
 checks=0
 for suite in ["test.lua","test-back.lua","test-journal.lua"]:
-    result=subprocess.run(["texlua",suite],cwd=root,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+    result=subprocess.run(["texlua",str(dev / suite)],cwd=root,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     print(result.stdout,end="")
     result.check_returncode()
     checks+=result.stdout.count("PASS:")
