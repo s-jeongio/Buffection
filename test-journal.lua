@@ -9,6 +9,11 @@ local function new(kind,name,parent)
     if kind=="text" then strings[#strings+1]=f end
     function f:CreateTexture() return new("texture",nil,self) end
     function f:CreateFontString() return new("text",nil,self) end
+    function f:SetAttribute(k,v)
+        if not rawget(self,"attrs") then self.attrs={} end
+        self.attrs[k]=v
+    end
+    function f:GetAttribute(k) return self.attrs[k] end
     function f:SetText(s) self.value=s end
     function f:GetText() return self.value end
     function f:GetStringWidth() return 160 end
@@ -72,7 +77,7 @@ local function setup()
 end
 setup()
 local function add(kind,id,ret)
-    J.record(kind,id,"Name "..id,kind=="BUILTIN" and "WAVE" or "Intellect",ret)
+    J.record(kind,id,"Name "..id,kind=="BUILTIN" and "BOW" or "Intellect",ret)
 end
 local function runCast(k,ok)
     J.cast("UNIT_SPELLCAST_SENT","player","Test-Friend",k,1459)
@@ -99,7 +104,7 @@ J.poll()
 clock=clock+2 J.poll()
 assert(J.stats(false,3).given==1)
 add("received","friend") add("BUILTIN","friend") add("WHISPER","friend")
-assert(J.earned[15] and J.stats(false,3).thanks==1 and J.stats(false,3).gesture=="WAVE")
+assert(J.earned[15] and J.stats(false,3).thanks==1 and J.stats(false,3).gesture=="BOW")
 player="p2"
 add("given","friend")
 assert(J.stats(true,3).given==1 and J.stats(false,3).given==2 and J.stats(false,3).unique==1)
@@ -158,6 +163,12 @@ clock=clock+6 J.flush() assert(#chat==3 and #J.pending==0)
 J.manual(2,"GUILD") J.manual(2,"PARTY") assert(#chat==3)
 group,guild=true,true
 cfg.preview=true
+for _,ch in ipairs({"GUILD","PARTY"}) do
+    clock=clock+6
+    J.manual(2,ch)
+    assert(#chat==3 and #J.pending==0)
+end
+print("PASS: private preview blocks manual guild and party shares without queuing")
 for i=101,500 do add("given",tostring(i)) end
 assert(#J.pending==0)
 cfg.preview=false
@@ -178,13 +189,17 @@ local event=frames[1]
 event.script.OnUpdate(event,.15)
 assert(#J.toasts==23+promotions and find("Achievement Earned"))
 local toast
-for _,o in ipairs(frames) do if rawget(o,"stars") then toast=o end end
+for _,o in ipairs(frames) do if rawget(o,"tag") and rawget(o,"desc") then toast=o end end
+for _,item in ipairs({toast.icon,toast.tag,toast.title,toast.desc}) do
+    assert(item.anchor[2]+item.width/2==toast.width/2)
+end
+assert(toast.bg.file:match("Gold.tga$") and toast.icon.file:match("Award1.tga$"))
 clock=clock+5
 toast.script.OnUpdate(toast)
 assert(not toast:IsShown())
 J.toasts={20}
 event.script.OnUpdate(event,.15)
-assert(find("Secret Achievement Unlocked"))
+assert(find("Secret Achievement Unlocked") and toast.bg.file:match("Silver.tga$") and toast.icon.file:match("Award20.tga$"))
 J.pause("PLAYER_REGEN_DISABLED")
 assert(not toast:IsShown())
 setup() assert(J.earned[24] and #J.pending==0)
@@ -232,7 +247,7 @@ cfg={preview=false,panelPercent=80,journal={account={life={unique=347,given=500,
      notices={back={},achievement={duration=8},rank={size=30}},positions={journal={x=3}}}
 J.pending={} J.toasts={}
 setup()
-assert(J.earned[1]==true and J.earned[3]==true and not J.earned[4] and J.unlocked[5])
+assert(J.earned[1]==true and J.earned[3]==true and not J.earned[4] and J.unlocked[6] and J.rank()==6)
 assert(cfg.notices.back.duration==10 and cfg.notices.rank.size==30 and cfg.notices.achievement.duration==8)
 assert(cfg.notices.achievement.size==80 and cfg.notices.rank.opacity==100 and not cfg.positions.journal)
 add("received","visitor")
@@ -309,19 +324,21 @@ cfg={preview=false,panelPercent=80,journal={account={life={unique=347}},characte
 setup()
 assert(J.rank()==5 and J.unlocked[5]==true and not J.unlocked[6] and #J.toasts==0 and #J.pending==0)
 assert(not J.options.rankGUILD and not J.options.rankPARTY)
-J.open(1) assert(find("153 players to go"))
+J.open(1) assert(find("153 buffs to go"))
 J.open(4) press("<") press("Equip")
 assert(select(3,J.rank())==4)
 J.option("rankGUILD") J.option("rankPARTY")
 assert(#J.pending==0)
-for i=348,500 do add("given","new"..i) end
+for i=348,500 do add("given","sameFriend") end
+assert(J.stats(false,3).unique==348 and J.stats(false,3).given==500 and not J.earned[4])
+print("PASS: repeated buffs count for ranks, unique-player achievements stay separate")
 add("given","new500")
 assert(J.rank()==6 and select(3,J.rank())==4 and #J.pending==2 and #J.toasts==1)
 local count=#chat
 clock=clock+10
 combat=true J.flush() assert(#chat==count)
 combat=false J.flush() J.flush()
-assert(#chat==count+1 and chat[#chat][1]=="[Buffection] Rank unlocked: [Community Favorite] — Buffed 500 unique players!")
+assert(#chat==count+1 and chat[#chat][1]=="[Buffection] Rank unlocked: [Community Favorite] — Gave 500 buffs!")
 J.option("rankPARTY") assert(#J.pending==0)
 event.script.OnUpdate(event,.2)
 assert(find("Rank unlocked!"))
@@ -350,6 +367,11 @@ function GetCursorPosition() return x,y end
 function IsShiftKeyDown() return shift end
 function IsMouseButtonDown() return true end
 GameTooltip=new("tooltip")
+function GameTooltip:SetText(value,r,g,b,alpha,wrap)
+    assert(alpha==nil or type(alpha)=="number","SetText argument 5 must be numeric")
+    assert(wrap==nil or type(wrap)=="boolean")
+    self.value=value
+end
 function GameTooltip:SetOwner(o) self.owner=o self.lines={} end
 function GameTooltip:IsOwned(o) return self.owner==o end
 function GameTooltip:AddLine(s) self.lines[s]=true end
@@ -419,16 +441,47 @@ end
 local function clickWidget(b) b.script.OnClick(b) end
 cmd("")
 for _,v in ipairs({"General","Buff Back","Statistics","Ranks","Achievements"}) do
-    press(v) assert(not find("v0.9.0")) press("< Home") assert(find("v0.9.0"))
+    press(v) assert(not find("v0.9.12")) press("< Home") assert(find("v0.9.12"))
 end
-press("Replies") assert(frames.BuffectionPanel:IsShown() and find("Built-in emote • auto"))
+press("Replies") assert(frames.BuffectionPanel:IsShown() and find("Emote • auto"))
+do
+    local function hit(text)
+        for _,l in ipairs(strings) do
+            if visible(l) and l.value==text and l.parent.kind=="Button" then clickWidget(l.parent) return end
+        end
+        error("Missing editor control "..text)
+    end
+    assert(not BuffectionDB.splitReplies and not find("Strangers"))
+    hit("Split replies")
+    assert(find("Strangers") and find("Party & raid"))
+    hit("Party & raid")
+    assert(find("Group included") and not find("Include group"))
+    assert(find("One reply per buff") and not find("Send all"))
+    hit("Whisper • auto")
+    hit("Emote • auto")
+    assert(BuffectionDB.groupReplies.WHISPER and not BuffectionDB.groupReplies.BUILTIN)
+    hit("Strangers")
+    hit("Split replies")
+    assert(find("Include group"))
+    assert(find("Strangers only") and not find("Party & raid"))
+    print("PASS: split controls, active audience, single reply and inclusion switch in the full editor")
+end
 cmd("") assert(not frames.BuffectionPanel:IsShown())
 local b=pickButton("General")
 b.script.OnEnter(b) assert(GameTooltip:IsShown()) b.script.OnLeave(b)
 press("General") press("Explanatory tooltips   ON") press("< Home")
 b.script.OnEnter(b) assert(not GameTooltip:IsShown())
 press("General") press("Explanatory tooltips   OFF") press("Detection, emotes & cooldowns")
-assert(find("Detect buffs") and not find("Built-in emote • auto"))
+assert(find("Detect buffs") and not find("Emote • auto"))
+local detect
+for _,l in ipairs(strings) do if visible(l) and l.value=="Detect buffs" then detect=l.parent end end
+for i=1,98 do
+    detect.script.OnEnter(detect)
+    assert(GameTooltip:IsShown() and GameTooltip.value=="Watch for new buffs and refreshes outside combat.")
+    detect.script.OnLeave(detect)
+    assert(not GameTooltip:IsShown())
+end
+print("PASS: 98 Detect buffs hovers with strict tooltip alpha and wrap checks")
 cmd("about") assert(find("THIS ONE'S FOR YOU, UNSUNG HEROES OF AZEROTH!!!"))
 cmd("size 70") assert(frames.BuffectionJournal.scale==.7)
 local root=frames.BuffectionJournal
@@ -436,6 +489,33 @@ function root:GetCenter() return 500,400 end
 root.script.OnDragStop(root)
 cmd("notifications")
 assert(BuffectionDB.positions.journal.x==350)
+do
+    function RegisterStateDriver() end
+    C_Spell.GetSpellTexture=function(id) return id end
+    cmd("back")
+    press("Notification settings")
+    assert(find("Buff Back") and not find("Rank-ups") and not find("Achievements"))
+    press("Preview & drag")
+    assert(addon.back.previewing())
+    cmd("notifications")
+    assert(not addon.back.previewing() and find("Rank-ups") and find("Achievements"))
+    press("Rank-ups") press("Preview & drag")
+    assert(find("Rank unlocked!"))
+    cmd("back preview")
+    assert(addon.back.previewing() and not find("Rank unlocked!"))
+    liveJ.toasts={1}
+    observer.script.OnUpdate(observer,.2)
+    assert(#liveJ.toasts==1)
+    addon.back.cancelSample()
+    observer.script.OnUpdate(observer,.2)
+    assert(#liveJ.toasts==0 and find("Achievement Earned"))
+    clock=clock+10
+    for _,w in ipairs(frames) do
+        if rawget(w,"tag") and w.script.OnUpdate then w.script.OnUpdate(w) end
+    end
+    cmd("notifications")
+    print("PASS: Buff Back settings isolation, mutually exclusive samples and deferred real notification")
+end
 local opts=BuffectionDB.notices
 local before=#chat
 for i,name in ipairs({"Buff Back","Achievements","Rank-ups"}) do
@@ -468,6 +548,66 @@ press("+") clickWidget(pickButton("-",2))
 assert(opts.rank.opacity==80 and opts.achievement.opacity==90 and opts.back.opacity==90)
 assert(#chat==before and liveJ.rank()==1 and liveJ.stats(false,3).unique==2)
 print("PASS: dashboard navigation, upgrade, About, tooltip preference, independent size, opacity, durations, silent previews and drag")
+do
+    function UnitIsPVP() return false end
+    function UnitLevel() return 60 end
+    function UnitClass(u) return "class",u=="player" and "MAGE" or "DRUID" end
+    function UnitInParty(u) return u=="target" end
+    C_SpellBook={IsSpellKnown=function(id) return id==1459 end}
+    BuffectionDB.buffBack=true
+    BuffectionDB.splitReplies=true
+    BuffectionDB.group=false
+    BuffectionDB.groupReplies={BUILTIN=false,WHISPER=false,SAY=false}
+    BuffectionDB.preview=false
+    aura=nil
+    clock=clock+301
+    incoming={name="Mark",spellId=1126,sourceUnit="target",auraInstanceID=177,expirationTime=clock+3600}
+    emit(core,"UNIT_AURA","player")
+    local popup=frames.BuffectionReturn
+    assert(not popup:IsShown() and not addon.back.previewing())
+    assert(#chat==before)
+    addon.back.clear()
+    print("PASS: live-mode party aura never opens a stranger return card")
+end
+do
+    function UnitClass(u) return "class",u=="player" and "DRUID" or "PRIEST" end
+    function UnitInParty() return false end
+    C_SpellBook.IsSpellKnown=function(id) return id==9884 end
+    C_Spell.GetSpellName=function(id) return id==9884 and "Mark of the Wild" or "spell"..id end
+    local oldUnitGUID=UnitGUID
+    UnitGUID=function(u) if u=="nameplate28" then return oldUnitGUID("target") end return oldUnitGUID(u) end
+    clock=clock+301
+    incoming={name="Fortitude",spellId=1243,sourceUnit="nameplate28",auraInstanceID=180,expirationTime=clock+3600}
+    emit(core,"UNIT_AURA","player")
+    local popup=frames.BuffectionReturn
+    local icon=popup.icons[1]
+    local function try(key)
+        icon.script.OnMouseDown(icon,"LeftButton")
+        icon.script.PreClick(icon,"LeftButton",false)
+        assert(not icon.attrs.unit and icon.attrs.type1=="macro" and icon.attrs.macrotext1=="/targetexact Test Friend" and not icon.attrs.spell1)
+        icon.script.PostClick(icon,"LeftButton",false)
+        assert(find("Click to cast"))
+        icon.script.OnMouseDown(icon,"LeftButton")
+        icon.script.PreClick(icon,"LeftButton",false)
+        assert(icon.attrs.unit=="target" and icon.attrs.spell1==9884 and icon.attrs.type1=="spell")
+        icon.script.PostClick(icon,"LeftButton",false)
+        assert(popup:IsShown())
+        emit(observer,"UNIT_SPELLCAST_SENT","player","Test Friend",key,9884)
+    end
+    try("failed")
+    emit(observer,"UNIT_SPELLCAST_FAILED","player","failed",9884)
+    assert(popup:IsShown() and addon.back.status():find("failed"))
+    local n=liveJ.stats(false,3).given
+    try("retry")
+    emit(observer,"UNIT_SPELLCAST_SUCCEEDED","player","retry",9884)
+    assert(popup:IsShown() and liveJ.stats(false,3).given==n)
+    aura={spellId=9884,sourceUnit="player",auraInstanceID=181,name="Mark of the Wild"}
+    observer.script.OnUpdate(observer,.2)
+    assert(not popup:IsShown() and liveJ.stats(false,3).given==n+1)
+    assert(liveJ.stats(false,3).returned==1)
+    UnitGUID=oldUnitGUID
+    print("PASS: failed druid cast remains available, successful retry with verified Mark closes and counts once")
+end
 cmd("general") press("Full reset")
 local input=frames.BuffectionResetText
 local button=pickButton("Reset Buffection")
@@ -503,7 +643,7 @@ local main,newAddon=boot()
 assert(frames.BuffectionWelcome:IsShown() and not BuffectionDB.welcomePending and BuffectionDB.preview)
 assert(newAddon.journal.rank()==1 and not next(newAddon.journal.earned) and not BuffectionDB.heart.enabled)
 for _,w in ipairs(buttons) do if rawget(w,"parent")==frames.BuffectionWelcome then clickWidget(w) break end end
-assert(find("v0.9.0") and not frames.BuffectionWelcome:IsShown())
+assert(find("v0.9.12") and not frames.BuffectionWelcome:IsShown())
 emit(main,"PLAYER_ENTERING_WORLD") assert(not frames.BuffectionWelcome:IsShown())
 BuffectionDB=nil
 boot()

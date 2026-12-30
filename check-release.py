@@ -20,7 +20,7 @@ for f in media.glob("*.tga"):
 for prefix, total in [("Rank",10), ("Award",25)]:
     for i in range(1,total+1):
         assert (media / f"{prefix}{i}.tga").is_file()
-for font in ("DMSans_400Regular.ttf", "CormorantGaramond_400Regular.ttf", "dm-sans-OFL.txt", "cormorant-garamond-OFL.txt"):
+for font in ("CormorantGaramond_700Bold.ttf", "DMSans_400Regular.ttf", "CormorantGaramond_400Regular.ttf", "dm-sans-OFL.txt", "cormorant-garamond-OFL.txt"):
     assert (media / font).is_file()
 if len(sys.argv)>1:
     files={p.relative_to(root).as_posix():p for p in addon.rglob("*") if p.is_file()}

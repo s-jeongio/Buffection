@@ -75,8 +75,8 @@ local function claim(p,c,a,t)
     credited[key]=a
     return true
 end
-function J.mark(guid,id,unit)
-    mark={guid=guid,id=id,unit=unit,at=GetTime()}
+function J.mark(guid,id,unit,feedback)
+    mark={guid=guid,id=id,unit=unit,at=GetTime(),feedback=feedback}
 end
 function J.clearTracking() casts,used,mark,credited={},{},nil,{} end
 function J.cast(event,unit,a,b,d)
@@ -94,7 +94,10 @@ function J.cast(event,unit,a,b,d)
         local via=mark and mark.id==id and now-mark.at<1 and mark or nil
         local who=locate(clean(target),via and via.unit)
         local c={at=now,id=id,target=clean(target),title=title,who=who,via=via}
-        if via then mark=nil end
+        if via then
+            mark=nil
+            if via.feedback then via.feedback("Cast sent, waiting for confirmation") end
+        end
         if who then
             c.before,c.baseline=snapshot(who.unit,id,title)
             if not c.baseline then return end
@@ -102,8 +105,15 @@ function J.cast(event,unit,a,b,d)
         casts[key]=c
     elseif event=="UNIT_SPELLCAST_SUCCEEDED" then
         local c=casts[key]
-        if c and read(b)==c.id then c.success=now end
-    else casts[key]=nil end
+        if c and read(b)==c.id then
+            c.success=now
+            if c.via and c.via.feedback then c.via.feedback("Cast succeeded, checking recipient") end
+        end
+    else
+        local c=casts[key]
+        if c and c.via and c.via.feedback then c.via.feedback("Cast failed or interrupted") end
+        casts[key]=nil
+    end
 end
 function J.poll()
     if not safe() then return end
@@ -125,7 +135,9 @@ function J.poll()
                 casts[k]=nil
                 used[k]=t+12
                 if claim(p,c,observed,t) then
-                    J.record("given",p.id,p.name,c.title,c.via and c.via.guid==p.id)
+                    local returned=c.via and c.via.guid==p.id
+                    J.record("given",p.id,p.name,c.title,returned)
+                    if returned and c.via.feedback then c.via.feedback("Return buff confirmed",true) end
                 end
             end
         end

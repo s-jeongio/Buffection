@@ -6,7 +6,7 @@ local f = CreateFrame("Frame")
 local db, ready, previous, refresh
 local timers = {preview={}, live={}}
 local result = "No live attempt this session"
-local choices = {"THANK", "BOW", "CHEER", "WAVE", "SALUTE"}
+local choices = {"THANK", "BOW", "SALUTE"}
 local function selectedEmotes()
     local list={}
     for _,token in ipairs(choices) do
@@ -14,7 +14,19 @@ local function selectedEmotes()
     end
     return list
 end
-local function chooseEmote()
+local lastPreviewEmote
+local function chooseEmote(sample)
+    if db.shuffleEmotes then
+        local last=db.lastLiveEmote
+        if sample then last=lastPreviewEmote end
+        local options={}
+        for _,token in ipairs(choices) do
+            if token~=last then options[#options+1]=token end
+        end
+        local chosen=options[math.random(#options)]
+        if sample then lastPreviewEmote=chosen end
+        return chosen
+    end
     local list=selectedEmotes()
     if #list==1 then return list[1] end
     return list[math.random(#list)]
@@ -41,8 +53,8 @@ local function safe()
     return readable(fighting) and not fighting and not UnitIsDeadOrGhost("player")
 end
 
-local channels={"BUILTIN","WHISPER","EMOTE","SAY"}
-local defaults={WHISPER="Thanks for {buff}, {name}!",EMOTE="thanks {name} for {buff}.",SAY="Thanks for the buff, {name}!"}
+local channels={"BUILTIN","WHISPER","SAY"}
+local defaults={WHISPER="Thanks for {buff}, {name}!",SAY="Thanks for the buff, {name}!"}
 local styles={"Sassy","Flirty","Wholesome","Chaotic","Friendly","Roleplay","Rough Times","Shuffle","Custom"}
 local presets={
     ["Rough Times"]="i love me a free buff in this economy, thanks!",
@@ -58,44 +70,71 @@ local function whisperTemplate()
     if key=="Shuffle" then key=styles[math.random(#styles-2)] end
     return presets[key] or db.messages.WHISPER
 end
-local function plan(name,spell,fullName,templateOnly)
+-- A missing roster answer must never fall through to a stranger whisper.
+local function inGroup(unit)
+    local party,raid=UnitInParty(unit),UnitInRaid(unit)
+    if not readable(party) or not readable(raid) then return nil end
+    return (party or raid) and true or false
+end
+local function groupRepliesEnabled()
+    return db.splitReplies or db.group
+end
+local function profile(member)
+    return db.splitReplies and member and db.groupReplies or db
+end
+local function groupMuted()
+    local g=db.groupReplies
+    return db.splitReplies and not (g.BUILTIN or g.WHISPER or g.SAY)
+end
+local function plan(name,spell,fullName,templateOnly,member)
+    local prefs=profile(member)
     local list={}
     for _,k in ipairs(channels) do
-        if db[k] then list[#list+1]=k end
+        if prefs[k] then list[#list+1]=k end
     end
-    if not db.sendAll and #list>1 then list={list[math.random(#list)]} end
+    if #list>1 then list={list[math.random(#list)]} end
     local vars={name=name,fullname=fullName or name,buff=spell,player=UnitName("player") or ""}
     local replies={}
     for _,k in ipairs(list) do
         local template=k=="WHISPER" and whisperTemplate() or db.messages[k]
-        local text=k=="BUILTIN" and chooseEmote() or (templateOnly and template or template:gsub("{(%a+)}",vars))
+        local text=k=="BUILTIN" and chooseEmote(templateOnly or db.preview) or (templateOnly and template or template:gsub("{(%a+)}",vars))
         if #text<=255 and not text:find("[%c|]") and text:find("%S") then
             replies[#replies+1]={kind=k,text=text}
         else log("Skipped "..k.." • use plain text up to 255 bytes after substitutions.") end
     end
     return replies
 end
-local function preview(list,name)
-    for _,r in ipairs(list) do log("Preview only • "..name.." • "..r.kind.." • "..r.text) end
+local function replyLabel(kind)
+    if kind=="BUILTIN" then return "Emote" end
+    return kind
 end
-local function attempt(r,name,target,guid)
-    if not safe() or db.preview or not db.enabled or not db[r.kind] then return end
+local function preview(list,name)
+    for _,r in ipairs(list) do log("Preview only • "..name.." • "..replyLabel(r.kind).." • "..r.text) end
+end
+local function attempt(r,name,target,guid,member)
+    if not safe() or db.preview or not db.enabled or not profile(member)[r.kind] then return end
     local builtin=r.kind=="BUILTIN"
     local send
     if builtin then send=C_ChatInfo and C_ChatInfo.PerformEmote or DoEmote
     else send=C_ChatInfo and C_ChatInfo.SendChatMessage or SendChatMessage end
-    if not send then result=r.kind.." unavailable" log(result) return end
+    if not send then result=replyLabel(r.kind).." unavailable" log(result) return end
     db.attempts=db.attempts+1
-    result="Attempted "..r.kind.." for "..name.." • delivery unconfirmed"
+    result="Attempted "..replyLabel(r.kind).." for "..name.." • delivery unconfirmed"
     local ok,response
-    if builtin then ok,response=pcall(send,r.text,name)
+    if builtin then ok,response=pcall(send,r.text,target)
     else ok,response=pcall(send,r.text,r.kind,nil,r.kind=="WHISPER" and target or nil) end
-    if not ok or (readable(response) and response==false) then
-        result=r.kind.." failed. No retry."
+    if result=="WoW blocked a Buffection action. No retry." then return end
+    if builtin and ok and readable(response) and response==false then
+        -- A negative result alone does not tell us what appeared in chat.
+        -- Retain the attempt for Shuffle without claiming delivery or counting it.
+        db.lastLiveEmote=r.text
+        result="Emote unconfirmed • no retry"
+    elseif not ok or (readable(response) and response==false) then
+        result=replyLabel(r.kind).." failed. No retry."
         log(result)
     else
-        if db.debug then log(result) end
-        if J and guid and not result:find("blocked") then J.record(r.kind,guid,name,r.text) end
+        if builtin then db.lastLiveEmote=r.text end
+        if J and guid then J.record(r.kind,guid,name,r.text) end
     end
     if refresh then refresh() end
 end
@@ -141,11 +180,11 @@ local function showNext()
             if not p or not safe() or GetTime()>=p.expires or db.preview or not db.enabled then discard() return end
             local guid=UnitGUID(p.unit)
             if not readable(guid) or guid~=p.guid or not UnitIsFriend("player",p.unit)
-                or (not db.group and (UnitInParty(p.unit) or UnitInRaid(p.unit))) then
+                or inGroup(p.unit)~=p.member or (p.member and not groupRepliesEnabled()) then
                 discard() log("Caster changed or unavailable. Reply cancelled.") return
             end
             local r=table.remove(p.items,1)
-            if r then attempt(r,p.name,nil,p.guid) end
+            if r then attempt(r,p.name,nil,p.guid,p.member) end
             showNext()
         end)
         prompt:SetScript("OnUpdate",function()
@@ -153,15 +192,17 @@ local function showNext()
         end)
     end
     local r=pending.items[1]
-    prompt.body:SetText(pending.name.."  •  "..r.kind.."\n"..r.text)
-    prompt.send:SetText(r.kind=="EMOTE" and "Send /emote" or "Send /say")
+    prompt.body:SetText(pending.name.."  •  "..replyLabel(r.kind).."\n"..r.text)
+    prompt.send:SetText("Send /say")
     prompt:Show()
 end
 
 local function respond(unit, spell, spellID)
     if not safe() or not db.enabled or not unit or not UnitExists(unit) then return end
     if not UnitIsPlayer(unit) or UnitIsUnit(unit,"player") or not UnitIsFriend("player",unit) then return end
-    if not db.group and (UnitInParty(unit) or UnitInRaid(unit)) then
+    local member=inGroup(unit)
+    if member==nil then return end
+    if not groupRepliesEnabled() and member then
         if db.debug then log("Skipped "..spell.." • party or raid filter") end
         return
     end
@@ -172,13 +213,14 @@ local function respond(unit, spell, spellID)
     if not readable(surname) then return end
     local hasSurname=surname and surname~=""
     local display=hasSurname and name.." "..surname or name
-    local whisperTarget=hasSurname and name.."-"..surname or name
+    local chatTarget=hasSurname and name.."-"..surname or name
     local now = GetTime()
     if J then J.record("received",guid,display,spell) end
-    if db.buffBack and not db.preview then
+    if not member and db.buffBack and not db.preview then
         local ok,err=pcall(back.receive,unit,guid,display,spell,spellID)
         if not ok and db.debug then log("Buff Back: "..tostring(err)) end
     end
+    if member and groupMuted() then return end
     local timer = db.preview and timers.preview or timers.live
     local last = timer.byPlayer or {}
     timer.byPlayer = last
@@ -190,21 +232,19 @@ local function respond(unit, spell, spellID)
     end
     for key,t in pairs(last) do if now-t >= 300 then last[key] = nil end end
     last[guid], timer.any = now, now
-    local list=plan(name,spell,display)
+    local list=plan(name,spell,display,false,member)
     if db.preview then preview(list,display) return end
     local manual={}
     for _,r in ipairs(list) do
         if not safe() then return end
         local current=UnitGUID(unit)
         if not readable(current) or current~=guid then return end
-        if r.kind=="EMOTE" or r.kind=="SAY" then manual[#manual+1]=r
-        elseif r.kind=="WHISPER" then
-            attempt(r,display,whisperTarget,guid)
-        else attempt(r,name,nil,guid) end
+        if r.kind=="SAY" then manual[#manual+1]=r
+        else attempt(r,display,chatTarget,guid,member) end
     end
     if #manual>0 then
         if pending then log("Skipped public prompt • finish the previous reply first.") return end
-        pending={unit=unit,guid=guid,name=display,items=manual,expires=now+25}
+        pending={member=member,unit=unit,guid=guid,name=display,items=manual,expires=now+25}
         showNext()
     end
 end
@@ -295,11 +335,13 @@ local function settings(start)
         local b=CreateFrame("Button",nil,parent)
         b:SetPoint("TOPLEFT",x,-y)
         b:SetSize(w,h)
+        local hover=b:CreateTexture(nil,"HIGHLIGHT")
+        hover:SetAllPoints(b)
+        hover:SetColorTexture(1,.59,.47,.09)
         b:SetScript("OnEnter",function()
-            b:SetAlpha(.84)
             if tip and db.tips~=false then
                 GameTooltip:SetOwner(b,"ANCHOR_RIGHT")
-                GameTooltip:SetText(tip,1,1,1,true)
+                GameTooltip:SetText(tip,1,1,1,1,true)
                 GameTooltip:Show()
             end
         end)
@@ -312,65 +354,84 @@ local function settings(start)
         b:SetScript("OnClick",function() click() refresh() end)
         return b
     end
-    art(panel,0,0,420,552,"Panel")
-    local title=label(panel,25,11,245,48,"Buffection",37,"LEFT",true)
-    local heart=art(panel,0,27,24,22,"Heart")
-    heart:ClearAllPoints()
-    heart:SetPoint("LEFT",title,"LEFT",math.min(title:GetStringWidth()+9,224),0)
-    heart:SetDrawLayer("ARTWORK")
+    local surface=art(panel,0,0,420,552,"Panel")
+    local title=label(panel,25,11,245,48,"Buffection",36,"LEFT",true)
+    title:SetFont(media.."CormorantGaramond_700Bold.ttf",36,"")
     art(panel,282,25,76,26,"Badge"):SetDrawLayer("ARTWORK")
     local badge=label(panel,282,25,76,26,"",14,"CENTER")
     local updates={}
+    local editingGroup=false
+    local function prefs() return profile(editingGroup) end
     local function toggle(key,text,y,tip)
-        local b=button(26,y,368,41,function()
+        local reply=defaults[key] or key=="BUILTIN"
+        local h=reply and 45 or 41
+        local function target() return reply and prefs() or db end
+        local b=button(26,y,368,h,function()
+            local cfg=target()
             discard()
-            if defaults[key] or key=="BUILTIN" then
+            if reply then
                 local count=0
-                for _,k in ipairs(channels) do if db[k] then count=count+1 end end
-                if count==1 and db[key] then log("Keep at least one response enabled.") return end
+                for _,k in ipairs(channels) do if cfg[k] then count=count+1 end end
+                if cfg==db and count==1 and cfg[key] then log("Keep at least one response enabled.") return end
             end
-            db[key]=not db[key]
-            if key=="enabled" or key=="preview" or key=="group" then back.clear() end
+            cfg[key]=not cfg[key]
+            if key=="enabled" or key=="preview" then back.clear() end
             if key=="enabled" then previous=nil scan() end
             if key=="preview" then
                 if J and db.preview then J.cancel() end
                 log(db.preview and "Private preview ON • sends nothing" or "Live mode ON • waiting for a new buff or refresh")
             end
         end,tip)
-        label(b,10,0,280,41,text,19)
-        local track=art(b,294,8,64,26,"Off")
-        updates[#updates+1]=function() skin(track,db[key] and "On" or "Off") end
+        local caption=label(b,10,0,280,h,text,reply and 16 or 19)
+        local track=art(b,294,(h-26)/2,64,26,"Off")
+        updates[#updates+1]=function()
+            local active=target()[key]
+            if key=="group" then b:SetShown(not db.splitReplies) end
+            skin(track,active and "On" or "Off")
+
+        end
     end
     toggle("enabled","Detect buffs",100,"Watch for new buffs and refreshes outside combat.")
     toggle("preview","Private preview",141,"When enabled, only you see the reply. Turn off to send live emotes.")
-    toggle("group","Party & raid",182,"Include buffs from members of your party or raid.")
-    toggle("debug","Diagnostics",223,"Show cooldowns, unknown casters and emote attempts in chat.")
+    toggle("group","Party & raid",182,"Include party and raid members in shared replies. Buff Back is for strangers only.")
+    local groupNote=label(general,36,182,350,41,"Party & raid  •  See Split replies",16)
+    updates[#updates+1]=function() groupNote:SetShown(db.splitReplies) end
+    toggle("debug","Diagnostics",223,"Show cooldowns, excluded groups and unknown casters in chat.")
     local function option(i,y,text,selected,click,tip,glyph)
         local h=glyph and 62 or 39
-        local width=glyph and 66 or 84
-        local step=glyph and 75 or 94
+        local width=84
+        local step=94
         local b=button(27+(i-1)*step,y,width,h,click,tip)
-        local bg=art(b,0,0,width,h,"Idle")
+        local bg=art(b,3,h-2,width-6,2,"Idle")
         local icon=glyph and art(b,(width-26)/2,6,26,26,glyph)
         if icon then icon:SetDrawLayer("ARTWORK") end
         local caption=label(b,0,glyph and 32 or 0,width,glyph and 25 or 39,text,glyph and 15 or 17,"CENTER")
         updates[#updates+1]=function()
             local active=selected()
-            skin(bg,active and "Active" or "Idle")
-            local color=active and dark or white
+            bg:SetColorTexture(1,.59,.47,active and 1 or .12)
+            local color=active and {1,.59,.47} or white
             ink(caption,color)
             if icon then icon:SetVertexColor(color[1],color[2],color[3]) end
         end
     end
     label(general,32,286,350,26,"Reply emotes",18)
     for i,token in ipairs(choices) do
-        option(i,314,token:sub(1,1)..token:sub(2):lower(),function() return db.pool[token] end,function()
+        option(i,314,token:sub(1,1)..token:sub(2):lower(),function() return not db.shuffleEmotes and db.pool[token] end,function()
+            if db.shuffleEmotes then
+                db.shuffleEmotes=false
+                db.pool={[token]=true}
+                db.emote=token
+                return
+            end
             if db.pool[token] and #selectedEmotes()==1 then return end
             db.pool[token]=not db.pool[token]
             local list=selectedEmotes()
             db.emote=#list==1 and list[1] or "RANDOM"
         end,"Keep at least one emote selected. Multiple selections play at random.",token)
     end
+    option(4,314,"Shuffle",function() return db.shuffleEmotes end,function()
+        db.shuffleEmotes=not db.shuffleEmotes
+    end,"Randomly choose Thank, Bow or Salute without repeating the previous emote. Turn off to restore your selection.","SHUFFLE")
     label(general,32,404,350,28,"Cooldown per player",20)
     for i,seconds in ipairs({30,60,120,300}) do
         option(i,442,seconds.."s",function() return db.cooldown==seconds end,function() db.cooldown=seconds end,
@@ -383,13 +444,14 @@ local function settings(start)
     local function tab(x,text,active,click,w,y)
         local width=w or 118
         local b=button(x,y or 57,width,28,click)
-        local bg=art(b,0,0,width,28,"Idle")
+        local bg=art(b,4,26,width-8,2,"Idle")
         local l=label(b,0,0,width,28,text,14,"CENTER")
         updates[#updates+1]=function()
             local selected=active()
-            skin(bg,selected and "Active" or "Idle")
-            ink(l,selected and dark or white)
+            bg:SetColorTexture(1,.59,.47,selected and 1 or .12)
+            ink(l,selected and {1,.59,.47} or white)
         end
+        return b
     end
     -- Animate the artwork only. The clickable area stays still.
     local function saveControl(x,y,width,commit,field)
@@ -454,6 +516,7 @@ local function settings(start)
         return reset
     end
     local function page(v)
+        skin(surface,v==true and "ReplyPanel" or "Panel")
         onResponses=v
         general:SetShown(not v)
         responses:SetShown(v==true)
@@ -463,18 +526,12 @@ local function settings(start)
     tab(148,"Responses",function() return onResponses==true end,function() page(true) end)
 
     parent=responses
-    toggle("BUILTIN","Built-in emote • auto",100,"Pick emotes on General. One is chosen per reply.")
-    toggle("WHISPER","Whisper • auto",141,"Opt in to automatic private messages to identified buff givers. Verify delivery with a friend.")
-    toggle("EMOTE","Custom emote • click",182,"Public /emote text. Click Send to post it.")
-    toggle("SAY","Say • click",223,"Public /say text. Click Send to post it.")
-    label(responses,32,289,350,28,"Response mode",18)
-    tab(28,"Random one",function() return not db.sendAll end,function() discard() db.sendAll=false end,176,321)
-    tab(214,"Send all",function() return db.sendAll end,function() discard() db.sendAll=true end,176,321)
-    local hint=label(responses,30,351,365,25,"",13)
-    updates[#updates+1]=function()
-        hint:SetText(db.sendAll and "All enabled types. Public replies still require clicks." or "One enabled response type per eligible buff.")
-    end
-    local editing=3
+    toggle("BUILTIN","Emote • auto",161,"Pick emotes on General. One is chosen per reply.")
+    toggle("WHISPER","Whisper • auto",206,"Opt in to automatic private messages to identified buff givers. Verify delivery with a friend.")
+    toggle("SAY","Say • click",251,"Public /say text. Click Send to post it.")
+    local rule=label(responses,30,308,360,22,"One reply per buff",16,"CENTER")
+    local explanationLine=label(responses,30,332,360,20,"Multiple choices? One is picked at random.",14,"CENTER")
+    local clickLine=label(responses,30,352,360,20,"Say always waits for your click.",13,"CENTER")
     local editor=CreateFrame("EditBox",nil,responses,"InputBoxTemplate")
     editor:SetSize(338,28)
     editor:SetPoint("TOPLEFT",42,-438)
@@ -482,24 +539,21 @@ local function settings(start)
     editor:SetMaxBytes(180)
     local function loadText()
         editor:ClearFocus()
-        editor:SetText(db.messages[channels[editing]])
+        editor:SetText(db.messages.SAY)
         editor:SetCursorPosition(0)
     end
     local function save()
         local value=editor:GetText():match("^%s*(.-)%s*$")
         if value=="" or value:find("[%c|]") then log("Enter a plain text message.") return end
         discard()
-        db.messages[channels[editing]]=value
+        db.messages.SAY=value
         editor:ClearFocus()
         return true
     end
     local clearResponse
     editor:SetScript("OnEscapePressed",loadText)
     editor:SetScript("OnHide",loadText)
-    for i,name in ipairs({"Whisper","Emote","Say"}) do
-        local idx=i+1
-        tab(28+(i-1)*94,name,function() return editing==idx end,function() clearResponse() if idx==2 then page("whispers") else editing=idx loadText() end end,87,404)
-    end
+    label(responses,32,404,269,28,"Say message",17)
     clearResponse=saveControl(310,404,79,save,editor)
     editor:SetScript("OnTextChanged",function(_,typed) if typed then clearResponse() end end)
     label(responses,30,468,360,22,"{name}   {fullname}   {buff}   {player}",13)
@@ -559,18 +613,49 @@ local function settings(start)
     page(start)
     parent=panel
     local backButton=button(208,509,109,29,function() panel:Hide() back.open() end,"Configure the optional return-buff notification.")
-    art(backButton,0,0,109,29,"Idle")
+    art(backButton,2,28,105,1,"Idle"):SetColorTexture(.55,.45,.55,.6)
     label(backButton,0,0,109,29,"Buff Back",14,"CENTER")
     local footer=label(panel,20,505,184,36,"",13)
     if J then
         local stats=button(323,509,79,29,function() panel:Hide() J.open(7) end,"Detection, emotes, notifications and more.")
-        art(stats,0,0,79,29,"Idle")
+        art(stats,2,28,75,1,"Idle"):SetColorTexture(.55,.45,.55,.6)
         label(stats,0,0,79,29,"General",14,"CENTER")
+    end
+    parent=responses
+    local function setting(x,key,title,help)
+        local b=button(x,96,182,32,function()
+            discard()
+            db[key]=not db[key]
+            if key=="splitReplies" then editingGroup=false end
+        end,help)
+        label(b,5,0,122,32,title,15)
+        local track=art(b,124,5,54,22,"Off")
+        updates[#updates+1]=function() skin(track,db[key] and "On" or "Off")
+            if key=="group" then b:SetShown(not db.splitReplies) end
+        end
+    end
+    setting(26,"splitReplies","Split replies","Use separate replies for strangers and party or raid members. Turn off all three group choices to silence group replies.")
+    setting(212,"group","Include group","Include party and raid buffs. This is the same switch as Party & raid in General.")
+    local included=label(responses,212,96,182,32,"Group included",14,"CENTER")
+    local outside=tab(28,"Strangers",function() return not editingGroup end,function() editingGroup=false end,176,129)
+    local inside=tab(214,"Party & raid",function() return editingGroup end,function() editingGroup=true end,176,129)
+    local common=label(responses,30,129,360,28,"",14,"CENTER")
+    updates[#updates+1]=function()
+        local muted=groupMuted()
+        included:SetText(muted and "Group replies off" or "Group included")
+        rule:SetText(editingGroup and muted and "No party or raid replies" or "One reply per buff")
+        explanationLine:SetText(editingGroup and muted and "Turn on any reply above to resume." or "Multiple choices? One is picked at random.")
+        clickLine:SetShown(not (editingGroup and muted))
+        included:SetShown(db.splitReplies)
+        outside:SetShown(db.splitReplies)
+        inside:SetShown(db.splitReplies)
+        common:SetShown(not db.splitReplies)
+        common:SetText(db.group and "Same replies for everyone" or "Strangers only")
     end
     refresh=function()
         for _,update in ipairs(updates) do update() end
         badge:SetText(not db.enabled and "OFF" or db.preview and "PREVIEW" or "LIVE")
-        footer:SetText(onResponses=="whispers" and (db.WHISPER and "Whisper enabled" or "Whisper off") or not db.enabled and "Detection is off" or db.preview and "Only you see previews" or
+        footer:SetText(onResponses=="whispers" and ((db.WHISPER or (groupRepliesEnabled() and profile(true).WHISPER)) and "Whisper enabled" or "Whisper off") or not db.enabled and "Detection is off" or db.preview and "Only you see previews" or
             db.attempts..(db.attempts==1 and " attempt" or " attempts"))
     end
     refresh()
@@ -625,10 +710,14 @@ SlashCmdList.BUFFECTION = function(msg)
         J.open(routes[msg])
     elseif msg=="status" then
         local ver,build,_,toc = GetBuildInfo()
-        log("0.9.0 • "..ver.." ("..build..") TOC "..toc.." • "..(not db.enabled and "off" or db.preview and "preview" or "live").." • "..(previous and "watching" or "paused").." • attempts "..db.attempts)
+        log("0.9.12 • "..ver.." ("..build..") TOC "..toc.." • "..(not db.enabled and "off" or db.preview and "preview" or "live").." • "..(previous and "watching" or "paused").." • attempts "..db.attempts)
         log(result)
+        if db.buffBack then log("Buff Back • "..back.status()) end
     elseif msg=="test" then
-        preview(plan(nil,nil,nil,true),"Template")
+        preview(plan(nil,nil,nil,true,false),db.splitReplies and "Strangers" or "Template")
+        if db.splitReplies then
+            preview(plan(nil,nil,nil,true,true),"Party & raid")
+        end
     elseif safe() then if J then J.open(6) else settings(false) end
     else log("Open settings while alive and out of combat.") end
 end
@@ -668,22 +757,44 @@ f:SetScript("OnEvent",function(_,event,unit)
         for k,v in pairs({enabled=true,preview=true,group=false,debug=false,emote="THANK",cooldown=60,attempts=0}) do
             if db[k]==nil then db[k]=v end
         end
+        local function retireCustom(cfg)
+            if cfg.EMOTE and not (cfg.BUILTIN or cfg.WHISPER or cfg.SAY) then
+                cfg.BUILTIN=true
+                db.preview=true
+                log("Emote selected and private preview enabled. Review Replies before going live.")
+            end
+            cfg.EMOTE=nil
+        end
+        retireCustom(db)
         if db.BUILTIN==nil then db.BUILTIN=true end
         db.messages=db.messages or {}
+        db.messages.EMOTE=nil
         if db.whisperStyle=="Economy" then db.whisperStyle="Rough Times" end
         if db.whisperStyle~="Shuffle" and not presets[db.whisperStyle] then db.whisperStyle="Custom" end
         for k,v in pairs(defaults) do
             if db[k]==nil then db[k]=false end
             if type(db.messages[k])~="string" then db.messages[k]=v end
         end
-        if not (db.BUILTIN or db.WHISPER or db.EMOTE or db.SAY) then db.BUILTIN=true end
+        if not (db.BUILTIN or db.WHISPER or db.SAY) then db.BUILTIN=true end
+        db.splitReplies=db.splitReplies==true
+        if type(db.groupReplies)~="table" then db.groupReplies={} end
+        local g=db.groupReplies
+        retireCustom(g)
+        -- Three saved false values are intentional. A new profile has no keys.
+        local muted=g.BUILTIN==false and g.WHISPER==false and g.SAY==false
+        for _,k in ipairs(channels) do g[k]=g[k]==true end
+        db.sendAll,g.sendAll=nil,nil
+        if not muted and not (g.BUILTIN or g.WHISPER or g.SAY) then g.BUILTIN=true end
         if type(db.pool)~="table" then
             db.pool={}
             for _,token in ipairs(choices) do
                 db.pool[token]=(db.emote=="RANDOM" and token~="SALUTE") or token==db.emote
             end
         end
+        db.pool.WAVE,db.pool.CHEER=nil,nil
         if #selectedEmotes()==0 then db.pool.THANK=true end
+        local remaining=selectedEmotes()
+        db.emote=#remaining==1 and remaining[1] or "RANDOM"
         if C_Spell and C_Spell.GetSpellName then
             for id in pairs(spells) do
                 local title = C_Spell.GetSpellName(id)

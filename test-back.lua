@@ -12,6 +12,7 @@ local function new(kind,name,parent,template)
     if template=="SecureActionButtonTemplate" then self.secure=true end
     function self:CreateTexture() return new("tex") end
     function self:CreateFontString() return new("font") end
+    function self:GetAttribute(k) return self.attrs[k] end
     function self:SetAttribute(k,v) assert(not combat) self.attrs[k]=v end
     function self:SetText(t) self.text=t end
     function self:SetTextColor(r,g,b) self.color=g end
@@ -50,23 +51,47 @@ assert(loadfile("Buffection/BuffBack.lua"))("Buffection",ns)
 local back=ns.back
 local cfg={enabled=true,debug=true,panelPercent=80}
 back.init(cfg,function() return not combat end,function(msg) if msg:find("failed") then error(msg) end end)
-local function receive(u,id) back.receive(u,units[u],u.." Dawn","Buff "..(id or 123),id or 123) end
+local names={A="A Dawn",B="B Dawn",C="C Dawn",nameplate28="River Dawn",mouseover="Alex Moon"}
+local function receive(u,id) back.receive(u,units[u],names[u],"Buff "..(id or 123),id or 123) end
 receive("A")
 assert(not cfg.buffBack and not frames.BuffectionReturn)
 -- The real Buff Back settings page is exercised through the manifest test.
 back.preview()
 local f=frames.BuffectionReturn
 local function tick(t) time=time+t f.scripts.OnUpdate() end
-local function click(i,expect)
+-- Simulate WoW activating either the press or the release, never both.
+local function physical(i,action,spell,onDown)
     local b=f.icons[i]
-    assert(b.secure and not b.attrs.type)
+    assert(b.secure)
     b.scripts.OnMouseDown(b,"LeftButton")
-    b.scripts.PreClick(b,"LeftButton")
-    if expect then
-        assert(b.attrs.type=="spell" and b.attrs.spell==expect and b.attrs.unit=="A")
-    else assert(not b.attrs.type) end
-    b.scripts.PostClick(b)
-    assert(not b.attrs.type)
+    for _,down in ipairs({true,false}) do
+        b.scripts.PreClick(b,"LeftButton",down)
+        assert(b.attrs.type1==(action=="target" and "macro" or action) and b.attrs.spell1==spell)
+        if action=="target" then
+            assert(b.attrs.macrotext1=="/targetexact "..f.title.text and not b.attrs.unit)
+        else assert(not b.attrs.macrotext1) end
+        if down==(onDown or false) then
+            if action=="target" then
+                local full=b.attrs.macrotext1:match("^/targetexact (.+)$")
+                local roster={["River Rain"]="other",["River Dawn"]="friend28",["Alex Moon"]="stranger",["A Dawn"]="first"}
+                units.target=roster[full] or units.target
+            end
+            if action=="spell" then assert(b.attrs.unit=="target") end
+        end
+        b.scripts.PostClick(b,"LeftButton",down)
+    end
+    assert(not b.attrs.type1 and not b.attrs.spell1)
+end
+local function click(i,expect)
+    if not expect then physical(i,nil) return end
+    physical(i,"target")
+    assert(f.shown and units.target==units.A)
+    physical(i,"spell",expect)
+    assert(f.shown)
+    auras.target={{spellId=expect,name="spell"..expect,sourceUnit="player"}}
+    tick(.3)
+    auras.target=nil
+    units.target=nil
 end
 assert(f.shown and f.timer.text=="10s")
 local initialScale=f.scale
@@ -95,7 +120,8 @@ tick(10)
 assert(not f.shown)
 receive("A")
 units.A="wrong" click(1)
-tick(.3) assert(not f.shown)
+tick(.3) assert(f.shown and not f.icons[1].attrs.type1)
+back.clear()
 units.A="first"
 level=12 recipient="WARRIOR"
 receive("A")
@@ -134,14 +160,14 @@ local b=f.icons[1]
 b.scripts.OnMouseDown(b,"LeftButton")
 tick(10)
 b.scripts.PreClick(b,"LeftButton")
-assert(f.title.text=="B Dawn" and not b.attrs.type)
+assert(f.title.text=="B Dawn" and not b.attrs.type1)
 b.scripts.PostClick(b)
 back.clear()
 receive("A")
 b.scripts.OnMouseDown(b,"LeftButton")
 units.A="swapped"
 b.scripts.PreClick(b,"LeftButton")
-assert(not b.attrs.type)
+assert(not b.attrs.type1)
 b.scripts.PostClick(b)
 back.clear()
 print("PASS: existing own blessing, rollover during click, token swapped before release")
@@ -154,3 +180,108 @@ assert(f.scale==.3 and f.timer.text=="20s")
 tick(19) assert(f.shown and f.timer.text=="1s")
 tick(1.1) assert(not f.shown)
 print("PASS: smallest Buff Back preview and 20-second countdown")
+cfg.splitReplies=true
+cfg.group=true
+cfg.backGroup=true
+inGroup=true
+receive("A")
+assert(not f.shown)
+inGroup=false
+local raid=false
+function UnitInRaid() if raid then return 7 end end
+raid=true receive("A") assert(not f.shown) raid=false
+C_SpellBook.IsSpellKnown=function() error("unavailable") end
+C_SpellBook.IsSpellKnownOrInSpellBook=function(id) return id==19742 end
+auras.A={{spellId=123,sourceUnit="B"}}
+receive("A")
+assert(f.shown and f.icons[1].offer==19742)
+physical(1,"target")
+inGroup=true
+physical(1,nil)
+tick(.3) assert(not f.shown)
+inGroup=false
+units.target=nil
+print("PASS: no party or raid offers with legacy group options, group join between clicks cancels casting")
+caster="DRUID"
+C_SpellBook.IsSpellKnown=function(id) return id==9884 or id==467 end
+C_SpellBook.IsSpellKnownOrInSpellBook=nil
+units.nameplate28="friend28"
+units.target="other"
+recipient="WARRIOR"
+receive("nameplate28")
+assert(f.shown and f.heading.text=="Click to select target")
+-- If WoW did not select the player, never prompt for or authorize a cast.
+b.scripts.OnMouseDown(b,"LeftButton")
+b.scripts.PreClick(b,"LeftButton",false)
+assert(b.attrs.type1=="macro" and b.attrs.macrotext1=="/targetexact River Dawn" and not b.attrs.spell1)
+b.scripts.PostClick(b,"LeftButton",false)
+assert(f.heading.text=="Click to select target" and back.status():find("Exact target not selected"))
+print("PASS: failed target selection stays on first prompt with no cast")
+for _,down in ipairs({true,false}) do
+    units.target="other"
+    physical(1,"target",nil,down)
+    assert(units.target=="friend28" and f.heading.text=="Click to cast")
+    physical(1,"spell",9884,down)
+    tick(1.1)
+    assert(f.shown and back.status():find("9884 on target",1,true))
+end
+physical(1,"target")
+physical(2,"target")
+physical(1,"target")
+units.target="other"
+physical(1,"target")
+assert(units.target=="friend28")
+b.scripts.OnMouseDown(b,"LeftButton")
+b.scripts.PreClick(b,"LeftButton",true)
+assert(b.attrs.type1=="spell" and b.attrs.unit=="target")
+b.scripts.PostClick(b,"LeftButton",true)
+units.target="other"
+b.scripts.PreClick(b,"LeftButton",false)
+assert(not b.attrs.type1)
+b.scripts.PostClick(b,"LeftButton",false)
+physical(1,"target")
+physical(1,"spell",9884)
+auras.target={{spellId=9884,name="spell9884",sourceUnit="player"}}
+tick(.3)
+assert(not f.shown and back.status()=="Return buff confirmed")
+auras.target=nil
+units.target=nil
+print("PASS: Mark 9884 two separate clicks, both input settings, swapped targets and icons, confirmed aura")
+units.mouseover="stranger"
+receive("mouseover")
+units.mouseover=nil
+units.target="other"
+tick(.3)
+assert(f.shown and not b.attrs.type1)
+units.nameplate3="stranger"
+tick(.3)
+physical(1,"target")
+assert(units.target=="stranger")
+raid=true
+physical(1,nil)
+tick(.3) assert(not f.shown)
+raid=false
+units.target=nil
+receive("nameplate28")
+physical(1,"target")
+units.nameplate28="different"
+units.target="other"
+physical(1,nil)
+back.clear()
+print("PASS: lost mouseover recovery by identity, raid join and missing original target")
+
+units.nameplate28="friend28"
+units.target="other"
+back.receive("nameplate28","friend28","River Dawn\n/say extra","Buff",123)
+assert(f.shown and not b.attrs.type1 and not b.attrs.macrotext1)
+physical(1,nil)
+back.clear()
+receive("nameplate28")
+assert(b.attrs.macrotext1=="/targetexact River Dawn" and b.attrs.type1=="macro")
+physical(1,"target")
+assert(units.target=="friend28")
+units.target="other"
+physical(1,"target")
+assert(units.target=="friend28")
+back.clear()
+print("PASS: exact full-name selection, same first name, malformed text rejected and changed target rechecked")

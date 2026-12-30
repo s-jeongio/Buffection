@@ -13,24 +13,38 @@ function box(x,y,w,h,r,color,stroke="none"){
 }
 let bg='<defs><radialGradient id="glow" cx="95%" cy="1%" r="62%"><stop stop-color="#351329"/><stop offset="1" stop-color="#090915"/></radialGradient><linearGradient id="card" x2="1" y2="1"><stop stop-color="#211c28"/><stop offset="1" stop-color="#15131e"/></linearGradient></defs>'
 bg+=box(.5,.5,419,551,18,'url(#glow)','#453546')
+let reply=bg
+for(const [y,h] of [[94,205],[301,81],[396,101]])reply+=box(14,y,392,h,10,'url(#card)','#504153')
+for(const y of [206,251])reply+=box(32,y,356,.65,0,'#534859')
+texture('ReplyPanel',420,552,reply)
+const menu=[
+ '<circle cx="12" cy="12" r="7.5"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/>',
+ '<path d="M4 17h16l-2-4V9a6 6 0 0 0-12 0v4zM10 20q2 3 4 0M12 2v1"/>',
+ '<circle cx="5" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8 11l7-5M8 13l7 5"/>',
+ '<path d="M12 21C9 18 2 13 2 8a5.5 5.5 0 0 1 10-3 5.5 5.5 0 0 1 10 3c0 5-7 10-10 13Z"/>',
+ '<path d="M4 17a9 8 0 1 1 5 3l-6 2zM8 12h.2M12 12h.2M16 12h.2"/>',
+ '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v.5"/>',
+ '<path d="M3 10a9 9 0 1 1 1 7M3 4v6h6"/>',
+ '<path d="M9 5l7 7-7 7"/>'
+]
+texture('Menu',192,24,menu.map((shape,i)=>'<g transform="translate('+24*i+' 0)" fill="none" stroke="'+(i===6?'#ff808c':i===7?'#fcf7ff':'#fe9677')+'" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+shape+'</g>').join(''))
 for(const [y,h] of [[94,176],[284,98],[396,101]])bg+=box(14,y,392,h,14,'url(#card)','#504153')
 for(const y of [141,182,223])bg+=box(32,y,356,.65,0,'#534859')
 texture('Panel',420,552,bg)
 texture('Heart',24,22,'<path fill="#f43159" d="M12 21C9 18 0 12 0 7A6.5 6.5 0 0 1 12 3.6 A6.5 6.5 0 0 1 24 7C24 12 15 18 12 21Z"/>')
 for(const on of [true,false]){
  const col=on?'#fe9677':'#392f40'
- texture(on?'Active':'Idle',84,39,box(0,0,84,39,13,col))
+ texture(on?'Active':'Idle',84,39,box(0,0,84,39,3,col))
  texture(on?'On':'Off',64,26,box(0,0,64,26,13,col)+box(on?41:3,3,20,20,10,'#faf9fb'))
 }
 texture('Badge',76,26,box(0,0,76,26,13,'#98335b'))
 texture('Close',16,16,'<path stroke="#faf9fb" stroke-width="2.4" stroke-linecap="round" d="M2 2L14 14M14 2L2 14"/>')
 // Monochrome emote glyphs inherit the button foreground color.
 const glyphs={
+ SHUFFLE:'<path d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3.5-1.6 5-3.8M14 9.8C15.5 7.6 16.7 6 18 6h3m-3-3 3 3-3 3"/>',
  SALUTE:'<path d="M5.2 6.1A9.5 9.5 0 1 1 4.1 16M2 14l4.8-5.8 5-.7-3.5 3.3-3.6 5.3ZM12 12v.7m5-.7v.7M12.5 16.4h4"/>',
  THANK:'<path d="M12 21 3.6 12.5C-2 6.5 6.1-.6 12 6.1 17.9-.6 26 6.5 20.4 12.5Z"/>',
  BOW:'<circle cx="18.3" cy="10" r="2.7"/><path d="M4 21l2.2-13q.4-2.6 3.1-1.6l4.8 2.2M6.3 8l3.3 13m1-13 1.7 6.5 4 2.7M14 4l2-2m3 3 2-1"/>',
- CHEER:'<path d="M3 21 7 8l9 9Z M6 13l5 5 M12 9q-.6-4 3-6 M16 12q2-3 6-2 M19 15l2 1 M6 4l1 1 M19 6l1-2"/><circle cx="16" cy="7" r=".6" fill="white"/>',
- WAVE:'<g stroke-width="1.55"><path d="M7.6 13 3.9 6.6q-.8-1.4.5-2.1 1.2-.6 2 1l3 5.2-3.5-6.3q-.7-1.4.6-2.1 1.1-.6 2 1l3.5 6.2-2.5-5q-.7-1.4.6-2 1.1-.5 1.9.9l3 5.8-1.2-2.5q-.6-1.4.6-2 1.1-.4 1.9 1.1l3.2 6.9c3.5 7.6-5.3 12.1-10.7 7.6L3 15.4q-1.4-1.3-.3-2.4 1-1 2.3-.2l3.9 2.6Z M18 2q3 1 4 5 M2 19l2 2"/></g>'
 }
 for(const [id,shape] of Object.entries(glyphs)){
  texture(id,24,24,'<g fill="none" stroke="white" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+shape+'</g>')
@@ -47,19 +61,39 @@ texture('Star',24,24,'<path fill="white" d="M12 0Q13 11 24 12Q13 13 12 24Q11 13 
 function ramp(id,a,b,c){
  return '<linearGradient id="'+id+'" x2="0" y2="1"><stop stop-color="'+a+'"/><stop offset=".48" stop-color="'+b+'"/><stop offset="1" stop-color="'+c+'"/></linearGradient>'
 }
+// Royal achievement plaques. Coordinates match Dashboard.lua at 100% scale.
 for(const secret of [false,true]){
- const [light,mid,deep,back,shine]=secret?['#ffffff','#c2c8e8','#646887','#190e28','#8d41ee']:['#fff4bf','#f0b343','#945014','#22120d','#fa9026']
- let body='<defs>'+ramp('metal',light,mid,deep)+ramp('bg',back,'#100d16',back)+'<radialGradient id="a"><stop stop-color="'+shine+'" stop-opacity=".85"/><stop offset="1" stop-color="'+shine+'" stop-opacity="0"/></radialGradient></defs><ellipse cx="243" cy="69" rx="240" ry="68" fill="url(#a)"/>'
- body+=box(35,21,414,98,22,'url(#bg)','url(#metal)')
- body+=box(39,25,406,90,19,'none',mid)
- for(const x of [0,1]){
- body+='<g transform="'+(x?'translate(484 0) scale(-1 1)':'')+'" fill="url(#metal)" stroke="'+deep+'" stroke-width=".8">'
- for(let i=0;i<4;i++)body+='<path transform="translate('+i*5+' '+i*13+')" d="M53 49 Q25 45 4 22 Q8 53 47 60 L54 65Z"/>'
- body+='</g>'
+ const [light,mid,deep,back,shine]=secret?['#ffffff','#c9d4f7','#676180','#241334','#af5aff']:['#fff5b6','#f9bc51','#904608','#291225','#ff9e26']
+ const leaf=secret?'#ad75fa':'#f0a033'
+ const edge='M242 43 C164 22 107 51 49 40 C19 35 6 62 6 95 C6 132 22 151 52 149 Q242 144 432 149 C462 151 478 132 478 95 C478 62 465 35 435 40 C377 51 320 22 242 43Z'
+ let body=`<defs>
+ ${ramp('metal',light,mid,deep)}${ramp('bg',back,'#140c1a',back)}${ramp('leaf',light,leaf,secret?'#5c289f':deep)}
+ <linearGradient id="rim" x2="0" y2="1"><stop stop-color="${light}"/><stop offset=".18" stop-color="${mid}"/><stop offset=".44" stop-color="${deep}"/><stop offset=".65" stop-color="${mid}"/><stop offset=".87" stop-color="${deep}"/><stop offset="1" stop-color="${mid}"/></linearGradient>
+ <radialGradient id="halo"><stop stop-color="${shine}" stop-opacity=".85"/><stop offset=".58" stop-color="${shine}" stop-opacity=".41"/><stop offset="1" stop-color="${shine}" stop-opacity="0"/></radialGradient>
+ </defs>
+ <path d="${edge}" fill="url(#bg)" stroke="#0e0716" stroke-width="5"/>
+ <path d="${edge}" fill="none" stroke="url(#rim)" stroke-width="2.8"/>
+ <path d="${edge}" transform="translate(6 6) scale(.975 .935)" fill="none" stroke="url(#rim)" stroke-width=".75"/>
+ <ellipse cx="242" cy="36" rx="76" ry="36" fill="url(#halo)"/>`
+ for(const mirror of ['', 'translate(484 0) scale(-1 1)']){
+  body+=`<g transform="${mirror}">
+  <g fill="url(#leaf)" stroke="${deep}" stroke-width=".4">
+  <path d="M56 41C30 43 14 67 11 92Q8 61 34 46Z"/>
+  <path d="M11 96C11 75 28 54 41 59C50 65 36 70 40 62Q20 61 11 96Z"/>
+  <path d="M13 95Q25 70 32 78Q32 86 13 95Z"/>
+  <path d="M13 116C18 128 30 134 34 124Q24 129 13 116Z"/>
+  <path d="M15 124Q21 144 57 146Q27 139 15 124Z"/>
+  <path d="M21 103l3-6 3 6-3 6Z"/>
+  <path d="M222 51Q191 51 163 29Q188 54 222 53Z"/>
+  <path d="M184 43Q160 40 159 21Q176 26 184 43Z"/>
+  <path d="M194 47Q177 35 181 20Q195 29 194 47Z"/>
+  <path d="M208 51Q189 35 198 22Q208 35 208 51Z"/>
+  <path d="M195 48Q182 57 166 48Q178 42 195 48Z"/>
+  <path d="M213 52Q195 65 182 56Q193 49 213 52Z"/>
+  </g></g>`
  }
- for(const y of [22,118])body+='<path d="M152 '+y+'q70 0 90 -13q20 13 90 13q-70 0 -90 13q-20 -13 -90 -13" fill="url(#metal)"/><path d="M242 '+(y-9)+'l8 9 -8 9 -8 -9Z" fill="'+shine+'" stroke="'+light+'"/>'
- body+='<circle cx="87" cy="70" r="44" fill="url(#metal)"/><circle cx="87" cy="70" r="40" fill="'+back+'" stroke="'+light+'"/>'
- texture(secret?'Silver':'Gold',484,140,body)
+ body+=`<circle cx="242" cy="36" r="31" fill="url(#rim)" stroke="${deep}"/><circle cx="242" cy="36" r="29" fill="url(#metal)" stroke="${light}" stroke-width=".8"/><circle cx="242" cy="36" r="26" fill="#190c1b" stroke="${deep}"/>`
+ texture(secret?'Silver':'Gold',484,154,body)
 }
 const icons=[
 'M32 51C-17 18 19 2 32 20C45 2 81 18 32 51Z',

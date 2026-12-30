@@ -83,7 +83,7 @@ J.ranks={
     {10000,"Patron Saint of Buffs",{1,.83,.31}}
 }
 function J.rank()
-    local n=store.account.life and store.account.life.unique or 0
+    local n=store.account.life and store.account.life.given or 0
     local i=#J.ranks
     while n<J.ranks[i][1] do i=i-1 end
     return i,n,store.favorite or i,store.favorite
@@ -107,6 +107,7 @@ function J.init(settings,safe,logger)
     -- Recover milestones already supported by saved totals without replaying
     -- notifications or assigning a made-up unlock date.
     local life=store.account.life or {}
+    if life.given==nil and life.unique then life.given=life.unique end
     for i,def in ipairs(defs) do
         if not J.earned[i] and (life[def.metric] or 0)>=def.goal then J.earned[i]=true end
     end
@@ -161,7 +162,7 @@ local function broadcast(id,ch)
     local msg
     if id<0 then
         local rank=J.ranks[-id]
-        msg="[Buffection] Rank unlocked: ["..rank[2]..(-id==10 and " - Please Touch Grass" or "").."] — Buffed "..rank[1].." unique players!"
+        msg="[Buffection] Rank unlocked: ["..rank[2]..(-id==10 and " - Please Touch Grass" or "").."] — Gave "..rank[1].." buffs!"
     else
         msg="[Buffection] "..(d.secret and "Secret achievement unlocked: " or "Achievement earned: ").."["..d.title.."]"
         if J.options.description then msg=msg.." — "..d.description end
@@ -173,7 +174,7 @@ local function broadcast(id,ch)
     if not ok or (readable(res) and res==false) then log(ch.." share blocked. No retry.") end
 end
 function J.manual(id,ch)
-    if not guard() or not canShare(id) then return end
+    if db.preview or not guard() or not canShare(id) then return end
     if not audience(ch) then log("No eligible "..ch:lower().." channel.") return end
     if GetTime()<cooldown then log("Wait five seconds between shares.") return end
     for i=#J.pending,1,-1 do
@@ -219,9 +220,9 @@ local function update(b,kind,id,name,title,day,returned)
             end
         end
     else
-        if kind=="BUILTIN" or kind=="EMOTE" then
+        if kind=="BUILTIN" then
             inc(b,"emotes")
-            top(b,"gesture",kind=="BUILTIN" and title or "Custom")
+            top(b,"gesture",title)
         elseif kind=="WHISPER" then inc(b,"whispers") end
         if inc(bucket(b,"thankedList"),id)==1 then inc(b,"thanks") end
     end

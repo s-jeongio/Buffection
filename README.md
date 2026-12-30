@@ -1,41 +1,87 @@
 ![Buffection — Making Azeroth a little kinder, one buff at a time!](assets/banner.png)
 
-# Buffection
+# Buffection ♥
 
-A social addon for WoW Forever by Stella. Thank the player who buffed you, offer a buff in return, and collect heart emblems as you help more people.
+*Making Azeroth a little kinder, one buff at a time!*
 
-**0.9.0 alpha · Interface 16001** · In-game testing is pending. [Playtest checklist](PLAYTEST.md) · [Full guide](GUIDE.md)
+Buffection is a social addon for **WoW Forever** that helps you show appreciation to the players who buff you, return the favor, and celebrate the little acts of kindness that make Azeroth feel like home.
 
-## Getting started
+Created by Stella.
 
-1. Close the game. Copy the **Buffection** folder from this repository into your game’s `Interface/AddOns` folder. Check that the file is at `Interface/AddOns/Buffection/Buffection_Forever.toc`.
-2. Enable Buffection at character selection, then type `/bfn` outside combat.
-3. Choose **Replies** and try `/bfn test`. New installs start in private preview. Upgrades keep your previous settings, including live mode.
-4. When you’re ready, go to **General → Detection, emotes & cooldowns** and turn off private preview.
+## Features
 
-## What you can do
+### ♥ Say thank you
 
-- **Thank a stranger.** Choose Thank, Bow, Cheer, Wave or Salute. Select several to rotate them randomly. Try a preset whisper or write your own with `{name}`, `{fullname}`, `{buff}` and `{player}`.
-- **Buff back.** Eligible mages, priests, druids and paladins can click a suggested spell to attempt a return buff. Casting always requires a click.
-- **See your progress.** Compare daily, weekly and lifetime statistics, earn 24 achievements and collect ten heart emblems. Guild and party announcements start off.
-- **Keep the screen clear.** The optional heart shortcut starts hidden. Set it on the minimap or drag it to a spot you like.
+- Automatically respond to incoming buffs outside combat.
+- Choose between Thank, Bow and Salute.
+- Shuffle your favorite emotes.
+- Choose from seven preset whispers or write your own.
+- Personalize messages with player names and buff names.
+- Send public Say responses with a click.
+- Randomize between your selected response types.
+- Customize responses separately for strangers and for party and raid members.
 
-## Useful commands
+### ♥ Return the favor
 
-| Command | Opens or runs |
-| --- | --- |
-| `/bfn` | Dashboard |
-| `/bfn size 70` | Resize the interface to 70% (60–100%) |
-| `/bfn back preview` | Buff Back preview without casting |
-| `/bfn stats`, `/bfn ranks`, `/bfn achievements` | Progress and collections |
-| `/bfn heart`, `/bfn notifications`, `/bfn sharing` | Shortcut, appearance and sharing controls |
-| `/bfn status` | Version, client build and latest response attempt |
+- Receive a discreet Buff Back notification when a stranger buffs you.
+- Get spell suggestions based on class and level.
+- Select the player and cast with two clicks.
+- Customize notification size, opacity, position and duration.
 
-## Testing and feedback
+Available for Druids, Mages, Paladins and Priests. Casting always requires your input.
 
-The client may block messages or hide buff information. A recorded attempt does not guarantee delivery. Ask your friend what they received. When reporting an issue, include the spell, your class and level, steps to reproduce, and the output of `/bfn status`. Remove player names first.
+### ♥ Track your kindness
 
-Run `python3 check-release.py` from the repository root with Python 3 and texlua installed to run the simulated tests. The [guide](GUIDE.md) covers tracking, saved data and known limitations.
+- Daily, weekly and lifetime statistics.
+- Character-specific and account-wide progress.
+- 24 achievements, including five secret achievements.
+- 10 collectible illustrated heart emblems.
+- Optional guild and party announcements.
+
+### ♥ Make it yours
+
+- Modern, minimal interface.
+- Adjustable interface size from 60% to 100%.
+- Optional draggable heart shortcut.
+- Customizable notifications.
+- Configurable response cooldowns.
+- Private preview mode.
+- Optional explanatory tooltips.
+
+## Installation
+
+1. Download the latest release.
+2. Extract the **Buffection** folder into `Interface/AddOns`.
+3. Launch WoW Forever and enable Buffection.
+4. Type `/bfn` to get started.
+
+Buffection starts in **Private preview** on a fresh installation, allowing you to explore your settings before sending anything.
+
+## Commands
+
+| Command | Description |
+|---|---|
+| `/bfn` | Open the dashboard |
+| `/bfn test` | Preview your responses |
+| `/bfn size 70` | Resize the interface to 70% |
+| `/bfn back preview` | Preview Buff Back |
+| `/bfn stats` | View your statistics |
+| `/bfn ranks` | Explore your ranks |
+| `/bfn achievements` | View your achievements |
+| `/bfn heart` | Customize your heart shortcut |
+| `/bfn notifications` | Customize notifications |
+| `/bfn sharing` | Manage sharing preferences |
+| `/bfn status` | View addon status |
+
+## Privacy
+
+Your settings, statistics and progress are stored locally.
+
+Buffection contains no external analytics or tracking services. Guild and party achievement announcements are disabled by default.
+
+## Feedback & suggestions
+
+Found a bug or have an idea for Buffection? Feel free to open an issue on GitHub.
 
 ## A note from Stella
 

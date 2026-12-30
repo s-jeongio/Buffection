@@ -54,7 +54,6 @@ function J.drag(f,key)
 end
 function J.tip(b,tip)
     b:SetScript("OnEnter",function()
-        b:SetAlpha(.84)
         if db.tips and GameTooltip then
             GameTooltip:SetOwner(b,"ANCHOR_RIGHT")
             GameTooltip:SetText(tip,1,.9,.82,1,true)
@@ -83,7 +82,7 @@ function J.welcome()
         label(hello,17,20,350,40,"Welcome to Buffection",29,nil,"CENTER",true)
         art(hello,"Heart",338,32,20,18)
         label(hello,8,62,404,25,tagline,14,peach,"CENTER")
-        for i,s in ipairs({"Automatically thank players who buff you.","Return buffs with a single click.","Collect achievements and unlock heart emblems."}) do
+        for i,s in ipairs({"Automatically thank players who buff you.","Offer a buff back to a stranger.","Collect achievements and unlock heart emblems."}) do
             label(hello,29,79+i*28,369,23,s,14)
         end
         label(hello,10,199,400,23,"Private preview is enabled.",16,peach,"CENTER")
@@ -136,6 +135,7 @@ function J.pages(views,updates,area,btn,label,art,color)
             elseif item[3]==-1 then J.close() ns.back.open()
             else J.open(item[3]) end
         end)
+        b.line:Hide()
         b.bg:SetTexture("Interface\\AddOns\\Buffection\\Media\\Tile.tga")
         b.txt:ClearAllPoints()
         b.txt:SetPoint("TOPLEFT",0,-54)
@@ -147,13 +147,13 @@ function J.pages(views,updates,area,btn,label,art,color)
     heart.bg:Hide()
     art(heart,"HomeHeart",3,6,22,22)
     J.tip(heart,"Set the position, size and visibility of the optional shortcut.")
-    label(home,350,535,133,32,"v0.9.0",14,muted,"RIGHT")
+    label(home,350,535,133,32,"v0.9.12",14,muted,"RIGHT")
     updates[6]=function()
         local i,n,e=J.rank()
         local r,nextRank=J.ranks[i],J.ranks[i+1]
         emblem:SetTexture("Interface\\AddOns\\Buffection\\Media\\Rank"..e..".tga")
         rank:SetText(r[2]) color(rank,r[3])
-        count:SetText(n.." unique players"..(nextRank and "" or "  •  Max rank"))
+        count:SetText(n.." buffs given"..(nextRank and "" or "  •  Max rank"))
         local pct=nextRank and (n-r[1])/(nextRank[1]-r[1]) or 1
         fill:SetShown(pct>0)
         fill:SetSize(math.max(.1,268*pct),7)
@@ -177,6 +177,14 @@ function J.pages(views,updates,area,btn,label,art,color)
             elseif item[2] then J.open(item[2])
             else db.tips=not db.tips end
         end)
+        b.txt:ClearAllPoints()
+        b.txt:SetPoint("TOPLEFT",46,0)
+        b.txt:SetSize(356,46)
+        b.txt:SetJustifyH("LEFT")
+        b.txt:SetFont("Interface\\AddOns\\Buffection\\Media\\DMSans_400Regular.ttf",16,"")
+        art(b,"Menu",7,11,24,24):SetTexCoord((i-1)/8,i/8,0,1)
+        art(b,"Menu",412,13,20,20):SetTexCoord(7/8,1,0,1)
+        b.line:SetPoint("BOTTOM",b,"BOTTOM",0,-7)
         J.tip(b,item[3])
         if i==5 then tips=b end
         if i==7 then color(b.txt,{1,.46,.54}) end
@@ -186,9 +194,17 @@ function J.pages(views,updates,area,btn,label,art,color)
     local notices=view(8)
     local keys={"back","achievement","rank"}
     local pick=1
+    local backOnly=false
+    function J.noticeScope(only)
+        backOnly=only==true
+        if backOnly then pick=1 end
+    end
     local tabs,values={},{}
     for i,t in ipairs({"Buff Back","Achievements","Rank-ups"}) do
-        tabs[i]=btn(notices,23+(i-1)*156,116,150,34,t,function() pick=i end)
+        tabs[i]=btn(notices,23+(i-1)*156,116,150,34,t,function()
+            if pick~=i then J.clearSamples() end
+            pick=i
+        end)
     end
     local function adjust(k,delta)
         local opt=db.notices[keys[pick]]
@@ -225,14 +241,14 @@ function J.pages(views,updates,area,btn,label,art,color)
     btn(notices,136,522,238,34,"Sharing & alerts",function() J.open(3) end)
     updates[8]=function()
         local opt=db.notices[keys[pick]]
-        for i,b in ipairs(tabs) do b:select(i==pick) end
+        for i,b in ipairs(tabs) do b:SetShown(not backOnly or i==1) b:select(i==pick) end
         values.size:SetText((pick==1 and db.backSize or opt.size).."%")
         values.opacity:SetText(opt.opacity.."%")
         values.duration:SetText(opt.duration.."s")
     end
 
     local about=view(9)
-    label(about,20,103,470,33,"Buffection 0.9.0 alpha   •   Created by Stella",17,peach,"CENTER")
+    label(about,20,103,470,33,"Buffection 0.9.12 alpha   •   Created by Stella",17,peach,"CENTER")
     label(about,12,140,486,26,tagline,15,nil,"CENTER")
     local story=label(about,38,180,434,88,"I made Buffection because I wanted to thank every stranger who buffed me, but they always run faster than I can type...\n\nNaturally, I thought I'd make an addon about it!",14,nil,"CENTER")
     story:SetWordWrap(true)
@@ -248,12 +264,12 @@ function J.pages(views,updates,area,btn,label,art,color)
         db.buffBack=not db.buffBack
         ns.back.clear()
     end)
-    J.tip(switch,"Show eligible return buffs. Each cast requires your click.")
+    J.tip(switch,"Strangers only. Click to select target, then click to cast.")
     local state=label(back,20,190,470,40,"",15,peach,"CENTER")
-    local desc=label(back,47,242,416,107,"Offers depend on your spells and the other player's class, level and current buffs. Click one spell to attempt a cast. PvP-flagged players are skipped.",16,nil,"CENTER")
+    local desc=label(back,47,242,416,107,"Strangers only. Click to select target, then click to cast. Party, raid and PvP-flagged players are skipped.",16,nil,"CENTER")
     desc:SetWordWrap(true)
     btn(back,42,383,426,44,"Preview & drag",function() ns.back.preview() end)
-    btn(back,42,445,426,44,"Notification settings",function() pick=1 J.open(8) end)
+    btn(back,42,445,426,44,"Notification settings",function() J.open(8,true) end)
     updates[11]=function()
         switch.txt:SetText(db.buffBack and "Buff Back   ON" or "Buff Back   OFF")
         switch:select(db.buffBack)

@@ -34,14 +34,25 @@ local function btn(p,x,y,w,h,title,fn)
     local b=CreateFrame("Button",nil,p)
     b:SetSize(w,h)
     b:SetPoint("TOPLEFT",x,-y)
-    b.bg=art(b,"Idle",0,0,w,h,"BACKGROUND")
+    b.bg=b:CreateTexture(nil,"BACKGROUND")
+    b.bg:SetAllPoints(b)
+    local hover=b:CreateTexture(nil,"HIGHLIGHT")
+    hover:SetAllPoints(b)
+    hover:SetColorTexture(1,.59,.47,.09)
+    local line=b:CreateTexture(nil,"BORDER")
+    b.line=line
+    line:SetPoint("BOTTOM",b,"BOTTOM",0,0)
+    line:SetSize(w-4,1)
+    line:SetColorTexture(.5,.41,.54,.56)
+    if title=="" or title=="×" then line:Hide() end
     b.txt=label(b,0,0,w,h,title,14,white,"CENTER")
     function b:select(active)
-        skin(self.bg,active and "Active" or "Idle")
-        color(self.txt,active and dark or white)
+        line:SetShown(active)
+        line:SetSize(w-8,2)
+        line:SetColorTexture(1,.59,.47,1)
+        color(self.txt,active and peach or white)
     end
     b:SetScript("OnClick",function() fn() render() end)
-    b:SetScript("OnEnter",function() b:SetAlpha(.82) end)
     b:SetScript("OnLeave",function() b:SetAlpha(1) end)
     return b
 end
@@ -90,8 +101,8 @@ local function progress(v)
         if nextRank then badge(right,i+1) end
         b:SetText(nextRank and nextRank[2] or "Please Touch Grass")
         color(b,nextRank and muted or r[3])
-        count:SetText(nextRank and n.." / "..nextRank[1].." players" or n.." players")
-        note:SetText(nextRank and (nextRank[1]-n).." players to go" or "Maximum rank reached")
+        count:SetText(nextRank and n.." / "..nextRank[1].." buffs" or n.." buffs")
+        note:SetText(nextRank and (nextRank[1]-n).." buffs to go" or "Maximum rank reached")
         local pct=nextRank and (n-r[1])/(nextRank[1]-r[1]) or 1
         for k,t in ipairs(fill) do
             local w=math.min(4,168*pct-4*(k-1))
@@ -136,8 +147,8 @@ local function makeRanks()
         tag:SetText(focus==i and "CURRENT RANK" or at and "UNLOCKED" or "LOCKED")
         badge(icon,focus)
         name:SetText(r[2]) color(name,at and r[3] or muted)
-        sub:SetText(focus==10 and "Please Touch Grass" or n.." unique players buffed")
-        info:SetText("Requires "..r[1].." unique players"..(type(at)=="number" and "   •   Unlocked "..date("%d %b %Y",at) or ""))
+        sub:SetText(focus==10 and "Please Touch Grass" or n.." buffs given")
+        info:SetText("Requires "..r[1].." buffs"..(type(at)=="number" and "   •   Unlocked "..date("%d %b %Y",at) or ""))
         for k,c in ipairs(cells) do
             local id=(focus+k-4)%#ranks+1
             badge(c.icon,id)
@@ -231,8 +242,8 @@ local function makeAwards()
             r.progress:SetText(at and (type(at)=="number" and date("%d %b %Y",at) or "Earned") or hidden and "?" or math.min(amount,d.goal).." / "..d.goal)
             r.desc:SetText(hidden and "Unlock to reveal" or d.description)
         end
-        local can=selected and J.earned[selected] and (not J.defs[selected].secret or J.options.secret)
-        note:SetText(not selected and "Select an unlocked achievement to share it." or
+        local can=not db.preview and selected and J.earned[selected] and (not J.defs[selected].secret or J.options.secret)
+        note:SetText(db.preview and "Sharing is off in Private preview." or not selected and "Select an unlocked achievement to share it." or
             can and J.defs[selected].title or "Secret sharing is off in Sharing & alerts.")
         guild:SetShown(not not can)
         party:SetShown(not not can)
@@ -277,8 +288,8 @@ local function build()
     J.drag(root,"journal")
     table.insert(UISpecialFrames,"BuffectionJournal")
     art(root,"Journal",0,0,510,590,"BACKGROUND")
-    label(root,22,10,285,42,"Buffection",33,white,"LEFT",true)
-    art(root,"Heart",172,21,21,20)
+    local titleText=label(root,22,10,285,42,"Buffection",32,white,"LEFT",true)
+    titleText:SetFont(media.."CormorantGaramond_700Bold.ttf",32,"")
     btn(root,446,17,40,31,"×",function() root:Hide() end)
     local views,updates={},{}
     local home=btn(root,21,59,105,32,"< Home",function() J.open(6) end)
@@ -308,11 +319,13 @@ function J.rescale()
     if root then root:SetScale(db.panelPercent/100) J.place(root,"journal") end
 end
 function J.close() if root then root:Hide() end end
-function J.open(index)
+function J.open(index,backOnly)
     if not guard() then return end
     J.dismissWelcome()
     if ns.hideEditor then ns.hideEditor() end
     if not root then build() end
+    if index==8 then J.noticeScope(backOnly) end
+    if index==11 or index==8 then J.clearSamples() end
     tab=index
     selected=nil
     root:SetScale(db.panelPercent/100)
@@ -322,27 +335,21 @@ function J.open(index)
 end
 local function makeToast()
     toast=CreateFrame("Frame",nil,UIParent)
-    toast:SetSize(484,140)
+    toast:SetSize(484,154)
     toast:SetPoint("TOP",UIParent,"TOP",0,-215)
     toast:SetFrameStrata("HIGH")
     toast:Hide()
-    toast.bg=art(toast,"Gold",0,0,484,140,"BACKGROUND")
-    toast.icon=art(toast,"Award1",51,34,72,72)
-    toast.tag=label(toast,137,28,291,21,"",14,peach,"CENTER")
-    toast.title=label(toast,132,48,301,40,"",22,white,"CENTER",true)
-    toast.title:SetWordWrap(true)
-    toast.desc=label(toast,134,85,298,27,"",13,white,"CENTER")
-    toast.desc:SetWordWrap(true)
-    toast.stars={}
-    for i,pt in ipairs({{29,44},{112,24},{142,110},{316,19},{433,94},{401,111}}) do
-        toast.stars[i]=art(toast,"Star",pt[1],pt[2],12,12,"OVERLAY")
-    end
+    toast.bg=art(toast,"Gold",0,0,484,154,"BACKGROUND")
+    toast.icon=art(toast,"Award1",217,11,50,50)
+    -- Keep all three lines centered on the medallion and clear of the end caps.
+    toast.tag=label(toast,50,68,384,18,"",13,peach,"CENTER")
+    toast.title=label(toast,50,86,384,30,"",23,white,"CENTER",true)
+    toast.desc=label(toast,50,116,384,24,"",14,white,"CENTER")
     J.drag(toast,"achievement")
     toast:SetScript("OnUpdate",function(s)
         local age=GetTime()-s.start
         if age>=s.duration or (not s.sample and not J.options.notify) then s:Hide() return end
         s:SetAlpha(s.opacity*math.max(0,math.min(1,age*5,(s.duration-age)*4)))
-        for i,t in ipairs(s.stars) do t:SetAlpha(.18+.82*math.sin(3*age+i)^4) end
     end)
 end
 local banner
@@ -408,13 +415,21 @@ function J.reposition(key)
     if key=="rank" then f=banner else f=toast end
     if f then J.place(f,key) end
 end
-function J.previewNotice(key)
-    if not guard() then return end
+function J.clearSamples()
+    if ns.back and ns.back.cancelSample then ns.back.cancelSample() end
+    if toast and toast.sample then toast:Hide() end
+    if banner and banner.sample then banner:Hide() end
+end
+function J.prepareSample()
+    if not guard() then return false end
     for _,f in pairs({toast,banner}) do
         if f:IsShown() and not f.sample then log("Wait for the current notification to finish.") return end
     end
-    if toast then toast:Hide() end
-    if banner then banner:Hide() end
+    J.clearSamples()
+    return true
+end
+function J.previewNotice(key)
+    if not J.prepareSample() then return end
     showToast(key=="rank" and -J.rank() or 1,true)
 end
 function J.pause(event)
@@ -456,7 +471,7 @@ function J.ui(settings,safe,logger)
         end
         run(J.poll)
         if #J.pending>0 then run(J.flush) end
-        if #J.toasts>0 and (not banner or not banner:IsShown()) and (not toast or not toast:IsShown()) then
+        if #J.toasts>0 and not (ns.back and ns.back.previewing and ns.back.previewing()) and (not banner or not banner:IsShown()) and (not toast or not toast:IsShown()) then
             run(showToast,table.remove(J.toasts,1))
         end
     end)
