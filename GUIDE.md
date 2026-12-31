@@ -8,7 +8,7 @@ Open /bfn and choose Replies. Each eligible buff gets one response chosen at ran
 
 Every player can resize the panel from 60% to 100% outside combat. Try /bfn size 70 for a smaller window. The default is 80%, and your choice is saved across your characters.
 
-## Buffection 1.0.0
+## Buffection 1.0.1
 
 General now uses icons and thin separators. Peach underlines mark the active tabs.
 
@@ -85,7 +85,7 @@ Private preview blocks manual and automatic sharing. To share manually in live m
 2. Repeat through your usual buff addon with its nameplate visible. Compare the count before and after a failed cast and a successful cast. If a cast goes missing, enable Diagnostics and record the spell, targeting method and /bfn status.
 3. Check that the first unlock appears for five seconds and survives /reload. Switch characters and compare filters. Test sharing only in a willing group, one channel at a time.
 
-## Updating to 1.0.0
+## Updating to 1.0.1
 Exit WoW and replace the old Buffection folder with the one from the installation ZIP. Saved settings carry over, including live mode. Buff Back starts off. Open /bfn back to configure it. Check the mode at the top of the panel before testing. Use /bfn test to print a private sample from your selection.
 
 ## Responses

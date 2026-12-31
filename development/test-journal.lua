@@ -441,7 +441,7 @@ end
 local function clickWidget(b) b.script.OnClick(b) end
 cmd("")
 for _,v in ipairs({"General","Buff Back","Statistics","Ranks","Achievements"}) do
-    press(v) assert(not find("v1.0.0")) press("< Home") assert(find("v1.0.0"))
+    press(v) assert(not find("v1.0.1")) press("< Home") assert(find("v1.0.1"))
 end
 press("Replies") assert(frames.BuffectionPanel:IsShown() and find("Emote • auto"))
 do
@@ -643,7 +643,7 @@ local main,newAddon=boot()
 assert(frames.BuffectionWelcome:IsShown() and not BuffectionDB.welcomePending and BuffectionDB.preview)
 assert(newAddon.journal.rank()==1 and not next(newAddon.journal.earned) and not BuffectionDB.heart.enabled)
 for _,w in ipairs(buttons) do if rawget(w,"parent")==frames.BuffectionWelcome then clickWidget(w) break end end
-assert(find("v1.0.0") and not frames.BuffectionWelcome:IsShown())
+assert(find("v1.0.1") and not frames.BuffectionWelcome:IsShown())
 emit(main,"PLAYER_ENTERING_WORLD") assert(not frames.BuffectionWelcome:IsShown())
 BuffectionDB=nil
 boot()
