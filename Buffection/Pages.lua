@@ -147,7 +147,7 @@ function J.pages(views,updates,area,btn,label,art,color)
     heart.bg:Hide()
     art(heart,"HomeHeart",3,6,22,22)
     J.tip(heart,"Set the position, size and visibility of the optional shortcut.")
-    label(home,350,535,133,32,"v0.9.12",14,muted,"RIGHT")
+    label(home,350,535,133,32,"v1.0.0",14,muted,"RIGHT")
     updates[6]=function()
         local i,n,e=J.rank()
         local r,nextRank=J.ranks[i],J.ranks[i+1]
@@ -248,7 +248,7 @@ function J.pages(views,updates,area,btn,label,art,color)
     end
 
     local about=view(9)
-    label(about,20,103,470,33,"Buffection 0.9.12 alpha   •   Created by Stella",17,peach,"CENTER")
+    label(about,20,103,470,33,"Buffection 1.0.0   •   Created by Stella",17,peach,"CENTER")
     label(about,12,140,486,26,tagline,15,nil,"CENTER")
     local story=label(about,38,180,434,88,"I made Buffection because I wanted to thank every stranger who buffed me, but they always run faster than I can type...\n\nNaturally, I thought I'd make an addon about it!",14,nil,"CENTER")
     story:SetWordWrap(true)

@@ -8,7 +8,7 @@ Open /bfn and choose Replies. Each eligible buff gets one response chosen at ran
 
 Every player can resize the panel from 60% to 100% outside combat. Try /bfn size 70 for a smaller window. The default is 80%, and your choice is saved across your characters.
 
-## 0.9.12 alpha playtest build
+## Buffection 1.0.0
 
 General now uses icons and thin separators. Peach underlines mark the active tabs.
 
@@ -28,7 +28,7 @@ Upgrade with the game closed. Replace only the Buffection folder in Interface/Ad
 
 This build prevents overlapping cast events from counting a single observed application twice. Unreadable starting auras are skipped. A genuine refresh with a later expiration or a new aura ID can still count. Character statistics show dashes when identity is unavailable. Already-earned milestones with missing dates are restored silently from lifetime totals. An unknown date displays as Earned. Missing notification fields use defaults.
 
-See [the playtest checklist](development/PLAYTEST.md) for live tests. From the extracted source directory, run `python3 development/check-release.py` with the installation ZIP path as an optional argument to compare its files and run simulated tests. The release still needs in-game validation before publication.
+See [the playtest checklist](development/PLAYTEST.md) for live tests. From the extracted source directory, run `python3 development/check-release.py` with the installation ZIP path as an optional argument to compare its files and run simulated tests.
 
 ## Dashboard
 Open /bfn or /buffection outside combat. Choose General for detection, emotes, cooldowns, tooltips, notifications, sharing, the shortcut, About and full reset. Replies opens the response editor. The other four cards open Buff Back, Statistics, Ranks and Achievements. Use < Home to return. The Dashboard and editor remember their positions separately.
@@ -60,7 +60,7 @@ Use /bfn sharing to manage the silent rank banner and separate guild and party s
 For live testing, check your old count after updating, browse a locked heart, pin an unlocked one and /reload. Check that a tracked repeat buff moves the bar. At the next new threshold, check the banner, favorite and progress. Test each sharing setting separately with willing players. Keep checking the unique-player statistic separately.
 
 The ten TGA textures are included. To rebuild them from the approved artwork, run node ranks.cjs with sharp installed.
-## Statistics and achievements • 0.9.12 alpha
+## Statistics and achievements
 
 Choose Statistics on the Dashboard or use /bfn stats, /bfn achievements and /bfn sharing. Use these commands while alive outside combat. Account and character filters apply to statistics. Today and This week use local calendar days and Monday as the start of the week. The streak counts consecutive days within the chosen period, including an unbroken streak through yesterday.
 
@@ -85,7 +85,7 @@ Private preview blocks manual and automatic sharing. To share manually in live m
 2. Repeat through your usual buff addon with its nameplate visible. Compare the count before and after a failed cast and a successful cast. If a cast goes missing, enable Diagnostics and record the spell, targeting method and /bfn status.
 3. Check that the first unlock appears for five seconds and survives /reload. Switch characters and compare filters. Test sharing only in a willing group, one channel at a time.
 
-## Updating to 0.9.12 alpha • Embers
+## Updating to 1.0.0
 Exit WoW and replace the old Buffection folder with the one from the installation ZIP. Saved settings carry over, including live mode. Buff Back starts off. Open /bfn back to configure it. Check the mode at the top of the panel before testing. Use /bfn test to print a private sample from your selection.
 
 ## Responses
@@ -114,7 +114,7 @@ Each identified giver gets one card. Up to two received buffs are named and a co
 
 Checks cover the learned ranks listed in BuffBack.lua, recipient class and level, readable existing buffs and group equivalents, target identity, PvP flag and available range information. The unit must remain accessible. Some passersby will not be available. The addon uses class rather than specialization. It uses each rank's trainer level as a conservative floor, so a lower-level player may be eligible for a stronger rank than offered. No offer when the level is unknown. Other classes still get the usual thank-you features.
 
-### Live checks before release
+### Trying Buff Back in game
 1. Test the preview, drag, scale and timer. Confirm that the icons in preview cannot cast.
 2. On a supported caster with a friend outside combat and PvP, test a missing buff. Start with someone else targeted and the giver outside your party and raid. Verify the first click selects the giver and only the second can cast.
 3. Test a lower-level recipient, existing buffs, two givers, expiration, and combat entry. Confirm that a changed or missing unit cannot receive an old offer. Check /bfn status and report the client build and any blocked action. Simulated tests inspect the secure button attributes only.
@@ -133,14 +133,14 @@ The panel opens at 80% of its original size. Out of combat, use /bfn size 70 for
 - Replies use THANK, BOW, SALUTE or a random choice. Five seconds between any responses and 30, 60, 120 or 300 seconds per giver. Previews have independent timers. Switching modes does not reset live cooldowns. Timers reset on reload.
 - Party and raid members are excluded by default. Self, NPC, missing or unreadable sources are skipped. A caster without a usable unit reference may go undetected, particularly a passing stranger.
 - Entering combat, loading or dying drops the snapshot. No backlog. Settings and attempted live emote count are account-wide. See Statistics for local player data. Anything you type in a template is saved.
-- This alpha does not cover every spell or rank. Only verified outgoing buffs count. Client restrictions may prevent emotes. Live thanking was reported working in 0.1.1 on build 71619. Earlier builds were playtested in game. This update uses the same First-Surname address for emotes and whispers. Verify emote targeting and sharing controls in game before release.
+- Some spells and ranks are unsupported. Only verified outgoing buffs count. Client restrictions may prevent emotes. Emotes and whispers use the same First-Surname address.
 
 ## Development
 Original Lua implementation inspired by BuffyLove. No dependencies. Run `texlua development/test.lua`, `texlua development/test-back.lua` and `texlua development/test-journal.lua` from the repository root. Tests simulate the client. Before publishing, verify fresh install, reload, combat transitions, grouped and ungrouped casters, a passing untargeted caster and live emote delivery. Record the tested build and any limitations.
 
 ## Embers graphics
 Keep the Media folder inside Buffection. The settings panel uses Cormorant Garamond Regular and Bold, plus DM Sans Regular. Each family includes its own OFL notice in Media. No system font installation is required. Hover over the settings to see explanations. Diagnostics shows cooldowns, group filters and unknown casters. Check /bfn status for the last attempt. An unconfirmed emote result stays there without a retry, chat warning or statistics credit. The reply editor footer counts attempts rather than confirmed deliveries.
-The release archive includes prebuilt 32-bit TGA textures. To rebuild them from the source archive, install Node.js and sharp, then run node media.cjs from the repository root.
+The release archive includes prebuilt 32-bit TGA textures. To rebuild them from the source archive, install Node.js and sharp, then run `node development/media.cjs` and `node development/ranks.cjs` from the repository root.
 
 ## Whispers
 Open /bfn and choose Replies → Whispers. Preview Sassy, Flirty, Wholesome, Chaotic, Friendly, Roleplay or Rough Times, then click Save. Shuffle draws from all seven, including Flirty. Custom keeps your own message separate. Upgrading from 0.3.1 starts with your saved whisper under Custom. Enable Whisper under Responses and turn off Private preview for live replies.

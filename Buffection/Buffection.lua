@@ -710,7 +710,7 @@ SlashCmdList.BUFFECTION = function(msg)
         J.open(routes[msg])
     elseif msg=="status" then
         local ver,build,_,toc = GetBuildInfo()
-        log("0.9.12 • "..ver.." ("..build..") TOC "..toc.." • "..(not db.enabled and "off" or db.preview and "preview" or "live").." • "..(previous and "watching" or "paused").." • attempts "..db.attempts)
+        log("1.0.0 • "..ver.." ("..build..") TOC "..toc.." • "..(not db.enabled and "off" or db.preview and "preview" or "live").." • "..(previous and "watching" or "paused").." • attempts "..db.attempts)
         log(result)
         if db.buffBack then log("Buff Back • "..back.status()) end
     elseif msg=="test" then

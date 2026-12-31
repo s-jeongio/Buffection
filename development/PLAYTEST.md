@@ -1,8 +1,8 @@
-# Buffection 0.9.12 • Three-player playtest
+# Buffection 1.0.0 • Three-player playtest
 
 ## Which build to test
 
-Test just 0.9.12 alpha. You can upgrade directly from an earlier build. Use /bfn status to confirm the version. Keep your existing saved data. You do not need to reset anything.
+Test just 1.0.0. You can upgrade directly from an earlier build. Use /bfn status to confirm the version. Keep your existing saved data. You do not need to reset anything.
 
 ## Changes to verify first
 
@@ -55,7 +55,7 @@ Exit WoW, replace the Buffection folder under Interface/AddOns, then launch the 
 - [ ] Try /bfn heart with minimap and floating placement. Shift-drag, lock, hover, left-click for Statistics and right-click for General. Hide it. Verify /bfn still opens.
 - [ ] Optional reset check: type lowercase reset and check that the confirmation stays disabled. Click Cancel. Never confirm on your main account.
 
-## Counting checks for 0.9.12
+## Counting checks for 1.0.0
 
 - [ ] Before casting, record lifetime buffs given and unique players. Use the same character and account filters for every comparison.
 - [ ] One successful new buff should add one to the given count. A failed cast should add zero. If a repeat cast extends the same buff, check for one additional credit and no extra unique player. Record any missed casts.
