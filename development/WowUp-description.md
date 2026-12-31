@@ -1,15 +1,21 @@
-# Buffection
+# Buffection ♥
 
 *Making Azeroth a little kinder, one buff at a time!*
 
-Ever tried to thank someone for a buff only to watch them disappear over the next hill? Buffection helps you thank them in WoW Forever, even when they run faster than you can type.
+I made Buffection because I wanted to thank every stranger who buffed me. Unfortunately, by the time I’ve typed “thank you,” they’re already halfway to Ironforge.
 
-Choose Thank, Bow, Salute, a preset whisper or a message of your own. Select several reply types and Buffection picks one per eligible buff. In live mode, emotes and whispers are automatic outside combat. Say always waits for your click. Give strangers and group members different replies, or keep party and raid replies off.
+Naturally, I made a WoW Forever addon about it.
 
-**Buff Back** lets druids, mages, paladins and priests return the favor to strangers. Click the suggested spell to select the player, then click again to cast.
+Maybe you’re a /bow kind of person. Maybe you’d rather whisper “i love me a free buff in this economy, thanks!” Pick a favorite, write your own, or choose a few and let Buffection surprise you with one reply per buff.
 
-Track your buffs, earn 24 achievements and collect 10 heart emblems. Resize the dashboard from 60% to 100%, adjust notifications or add an optional heart shortcut.
+In live mode, Buffection can automatically thank people with an emote or whisper outside combat. Say always waits for your click. You can give your party and raid their own replies, or spare your priest a thank-you every time they refresh Fortitude.
 
-Type `/bfn` to get started. New installations start in Private preview. Try `/bfn test` before going live. Guild and party announcements are off by default.
+**Want to return the favor?** If you’re a druid, mage, paladin or priest, Buff Back suggests a spell for the stranger who buffed you. Click once to select them and again to cast. Assuming you can still catch them.
 
-Created by Stella for WoW Forever.
+There are 24 achievements to discover and 10 heart emblems to collect as you buff your way from Civilian to Patron Saint of Buffs. You can resize the dashboard from 60% to 100%, adjust notifications and keep a little heart on your screen if you like.
+
+Open `/bfn` and try `/bfn test`. New installs start in Private preview, so you can try out your replies before anyone sees them. Guild and party announcements start off.
+
+**THIS ONE’S FOR YOU, UNSUNG HEROES OF AZEROTH!!!**
+
+— Stella
