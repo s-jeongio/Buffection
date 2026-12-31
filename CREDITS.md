@@ -1,10 +1,10 @@
 # Buffection credits
 
-Stella designed Buffection for WoW Forever, chose its features and visual style, and tested it in game with friends.
+I designed Buffection for WoW Forever, chose its features and visual style, and tested it in game with friends.
 
 ## AI-assisted development
 
-Stella used [OpenAI’s ChatGPT](https://openai.com/chatgpt/overview/) to help write and debug the Lua code, build tests, draft documentation and prepare the artwork. The [rank emblem sheet](development/hearts.png) was generated with OpenAI’s image tools. Stella supplied the in-game screenshots used for the [feature previews](.previews/) and the [banner](assets/banner.png).
+I used [OpenAI’s ChatGPT](https://openai.com/chatgpt/overview/) to help write and debug the Lua code, build tests, draft documentation and prepare the artwork. The [rank emblem sheet](development/hearts.png) was generated with OpenAI’s image tools. I supplied the in-game screenshots used for the [feature previews](.previews/) and the [banner](assets/banner.png).
 
 ## Fonts
 
