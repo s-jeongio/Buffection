@@ -169,7 +169,7 @@ function J.pages(views,updates,area,btn,label,art,color)
         {"Sharing & alerts",3,"Manage automatic announcements, local alerts and achievement sound."},
         {"Heart shortcut",5,"Choose an optional minimap or floating shortcut."},
         {"Tooltips",nil,"Show explanations when hovering over controls."},
-        {"About",9,"Version, commands and a message from Stella."},
+        {"About",9,"Version, commands and a personal message."},
         {"Full reset",10,"Opens a confirmation screen. Nothing is deleted yet."}
     }) do
         local b=btn(general,34,113+(i-1)*63,442,46,item[1],function()

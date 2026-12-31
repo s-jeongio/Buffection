@@ -33,7 +33,7 @@ See [the playtest checklist](development/PLAYTEST.md) for live tests. From the e
 ## Dashboard
 Open /bfn or /buffection outside combat. Choose General for detection, emotes, cooldowns, tooltips, notifications, sharing, the shortcut, About and full reset. Replies opens the response editor. The other four cards open Buff Back, Statistics, Ranks and Achievements. Use < Home to return. The Dashboard and editor remember their positions separately.
 
-A new installation shows a one-time welcome with Explore Buffection. Upgrades keep saved preferences, including live mode, and skip the welcome. Use /bfn general or /bfn about for direct access. The About page includes Stella's message and a command reference.
+A new installation shows a one-time welcome with Explore Buffection. Upgrades keep saved preferences, including live mode, and skip the welcome. Use /bfn general or /bfn about for direct access. The About page includes a personal message and a command reference.
 
 ## Notifications
 From Buff Back, Notification settings shows only Buff Back. For all three types open /bfn notifications. Select Buff Back, Achievements or Rank-ups. Each has independent size (30–120%), opacity (30–100%), duration, drag preview and position controls. Buff Back offers 10, 15 or 20 seconds. Achievements and ranks offer 3, 5, 8 or 10 seconds. Choose Preview & drag after adjusting settings. Preview cards never grant progress or send announcements. Size settings above the new Buff Back maximum are capped at 120% on upgrade. The heart's own hover summary is independent of explanatory tooltips.
