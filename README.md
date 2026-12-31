@@ -93,7 +93,7 @@ Buffection contains no external analytics or tracking services. Guild and party 
 
 Found a bug or have an idea for Buffection? Feel free to open an issue on GitHub.
 
-## A note from Stella
+## A personal message
 
 I made Buffection because I wanted to thank every stranger who buffed me, but they always run faster than I can type...
 
