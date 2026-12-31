@@ -8,6 +8,8 @@ Buffection is a social addon for **WoW Forever** that helps you show appreciatio
 
 Created by Stella.
 
+[Latest release](https://github.com/s-jeongio/Buffection/releases/latest) · [User guide](GUIDE.md) · [Credits](CREDITS.md)
+
 ## Features
 
 ![Buffection dashboard with rank progress and six feature shortcuts](.previews/01-dashboard.png)

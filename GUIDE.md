@@ -1,5 +1,7 @@
 # Buffection
 
+[Overview](README.md) · [Latest release](https://github.com/s-jeongio/Buffection/releases/latest) · [Credits](CREDITS.md)
+
 *Making Azeroth a little kinder, one buff at a time!*
 
 Thank friendly buff givers outside combat in WoW Forever. Choose from Thank, Bow and Salute, or select several for randomized emote rotation. In General → Detection, emotes & cooldowns, select Shuffle to use all three without consecutive repeats. Turn Shuffle off to restore your previous selection. Picking an individual emote while shuffling switches to that emote. Private previews and /bfn test have a separate history from live responses. Whisper Shuffle is independent.

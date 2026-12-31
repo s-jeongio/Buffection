@@ -1,5 +1,7 @@
 # Buffection credits
 
+[Overview](README.md) · [User guide](GUIDE.md)
+
 I designed Buffection for WoW Forever, chose its features and visual style, and tested it in game with friends.
 
 ## AI-assisted development
