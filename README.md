@@ -10,6 +10,8 @@ Created by Stella.
 
 ## Features
 
+![Buffection dashboard with rank progress and six feature shortcuts](.previews/01-dashboard.png)
+
 ### ♥ Say thank you
 
 - Automatically respond to incoming buffs outside combat.
@@ -21,6 +23,8 @@ Created by Stella.
 - Randomize between your selected response types.
 - Customize responses separately for strangers and for party and raid members.
 
+![Split replies for strangers and groups, with preset and custom whispers](.previews/02-replies.png)
+
 ### ♥ Return the favor
 
 - Receive a discreet Buff Back notification when a stranger buffs you.
@@ -30,6 +34,8 @@ Created by Stella.
 
 Available for Druids, Mages, Paladins and Priests. Casting always requires your input.
 
+![Buff Back preview with two suggested spells and a countdown](.previews/03-buff-back.png)
+
 ### ♥ Track your kindness
 
 - Daily, weekly and lifetime statistics.
@@ -37,6 +43,8 @@ Available for Druids, Mages, Paladins and Priests. Casting always requires your 
 - 24 achievements, including five secret achievements.
 - 10 collectible illustrated heart emblems.
 - Optional guild and party announcements.
+
+![Lifetime buff statistics and the collectible rank emblems](.previews/04-statistics-ranks.png)
 
 ### ♥ Make it yours
 
@@ -47,6 +55,8 @@ Available for Druids, Mages, Paladins and Priests. Casting always requires your 
 - Configurable response cooldowns.
 - Private preview mode.
 - Optional explanatory tooltips.
+
+![Achievement progress and controls for notification size, opacity and duration](.previews/05-achievements-notifications.png)
 
 ## Installation
 
